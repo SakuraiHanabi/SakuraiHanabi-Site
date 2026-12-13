@@ -13,6 +13,7 @@
   "dependencies": {
     "@astrojs/react": "^7.1.10",
     "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "astro": "^7.5.1",
