@@ -86,20 +86,21 @@ async function ensureWidget(): Promise<string> {
   return widgetId;
 }
 
-// 拿一次 Turnstile token：先校验，成功才返回 token；失败 / 超时抛错，调用方按失败处理
-export async function getTurnstileToken(action: string): Promise<string> {
+// 拿一次 Turnstile token（内部用）：成功返回 token；失败 / 超时抛错
+// timeoutMs：这次尝试最多等多久，超过就当失败，好让外层重试
+async function getTurnstileTokenOnce(action: string, timeoutMs: number): Promise<string> {
   const turnstile = window.turnstile;
   const id = await ensureWidget();
   if (!turnstile) throw new Error('Turnstile 未加载');
   return new Promise<string>((resolve, reject) => {
     pendingResolve = resolve;
     pendingReject = reject;
-    // 15 秒拿不到 token 就当失败，不让按钮一直卡住
+    // 超时拿不到 token 就当失败，不让按钮一直卡住
     const timer = window.setTimeout(() => {
       pendingResolve = null;
       pendingReject = null;
       reject(new Error('人机验证超时，请重试'));
-    }, 15000);
+    }, timeoutMs);
     // 超时后若回调晚到，把定时器清掉，避免 resolve 已结算的 Promise 被重复处理
     const originalResolve = pendingResolve;
     pendingResolve = (token: string) => {
@@ -108,4 +109,25 @@ export async function getTurnstileToken(action: string): Promise<string> {
     };
     turnstile.execute(id, { action });
   });
+}
+
+// 拿 Turnstile token（留言板唯一调用方）：脚本加载失败或超时都自动重试 2 次
+// 3 次都失败返回 null，不抛错——调用方不堵死提交，留言照样进 pending 待人工审核
+// 各次等待时间：首次 15 秒，重试各 8 秒，避免最坏情况让访客等太久
+export async function getTurnstileToken(action: string): Promise<string | null> {
+  const timeouts = [15000, 8000, 8000];
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt < timeouts.length; attempt++) {
+    try {
+      return await getTurnstileTokenOnce(action, timeouts[attempt]);
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error('人机验证失败');
+      // 脚本加载失败时 loadTurnstileScript 已把缓存的 Promise 清掉，下次循环会重新加载
+      if (attempt < timeouts.length - 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 800 * (attempt + 1)));
+      }
+    }
+  }
+  console.warn('[turnstile] 人机验证不可用，已重试 2 次：', lastError?.message);
+  return null;
 }
