@@ -1,0 +1,8 @@
+# 搜索引擎爬虫规则：所有页面都可以收，只是不收写作台和统计页
+User-agent: *
+Allow: /
+Disallow: /write/
+Disallow: /stats
+
+# 网站地图地址
+Sitemap: https://sakuraihanabi.dpdns.org/sitemap.xml
