@@ -394,16 +394,16 @@
   color: #fff;
 }
 
-/* --- 主题切换渐变：.theme-anim 只在浅色/深色切换前后的约 1000ms 内存在，
+/* --- 主题切换渐变：.theme-anim 只在浅色/深色切换前后的约 1500ms 内存在，
      只过渡颜色类属性——特意不含 transform/opacity，也不强制 transition-delay——
      导航翻转层直接排除在外，所以切换中途的翻转仍保持自己的 500ms 板面时间和
-     图标/文字淡入延迟，不会被拉长到 1000ms 且延迟被清掉。 --- */
+     图标/文字淡入延迟，不会被拉长到 1500ms 且延迟被清掉。 --- */
 html.theme-anim,
 html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label),
 html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::before,
 html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
   transition-property: background-color, border-color, color, box-shadow, fill, stroke, outline-color, text-decoration-color, caret-color !important;
-  transition-duration: 1000ms !important;
+  transition-duration: 1500ms !important;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 @media (prefers-reduced-motion: reduce) {
