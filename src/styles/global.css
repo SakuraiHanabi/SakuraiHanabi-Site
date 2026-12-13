@@ -345,54 +345,108 @@
   outline: 2px solid #fff;
   outline-offset: -4px;
 }
-/* 移动端抽屉：同一套裁剪/板面/内容层，排成一排贴着页眉底边垂下的标签；
-   触屏没有悬停可换图标，所以图标+文字同时显示，当前页变白 */
+/* 移动端汉堡菜单：CitrusGrid 风格的悬浮圆角卡片面板（只在窄屏出现）；
+   面板脱离页眉底边浮在内容上方，左右各留 1rem 边距；
+   卡片里竖排 4 个导航，图标 + 文字横排显示，不用桌面端的翻转板面；
+   当前页橙色字 + 浅橙底高亮，其余页正常字色、悬停给淡淡底色。 */
 .mobile-drawer {
   display: none;
-  padding: 0 1.5rem 1rem;
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 1rem;
+  right: 1rem;
+  z-index: 60;
+  padding: 0.375rem;
+  border: 1px solid rgb(42 32 24 / 0.1);
+  border-radius: 1rem;
+  background: #fffdf8;
+  box-shadow:
+    0 12px 32px rgb(42 32 24 / 0.12),
+    0 2px 8px rgb(42 32 24 / 0.06);
+}
+.dark .mobile-drawer {
+  border-color: rgb(255 255 255 / 0.1);
+  background: #1a1d24;
+  box-shadow:
+    0 12px 32px rgb(0 0 0 / 0.45),
+    0 2px 8px rgb(0 0 0 / 0.3);
 }
 .mobile-drawer.open {
   display: block;
+  animation: mobile-menu-pop 180ms ease-out;
+}
+@keyframes mobile-menu-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @media (min-width: 768px) {
   .mobile-drawer {
     display: none !important;
   }
 }
-.mobile-drawer .nav-item {
-  flex: 1 1 0;
-  min-height: 3.25rem;
-  justify-content: center;
+.mobile-drawer nav {
+  gap: 0.125rem;
 }
-.mobile-drawer .nav-content {
-  position: relative;
+.mobile-nav-link {
   display: flex;
   align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 0.625rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #2a2018;
+  white-space: nowrap;
+}
+.dark .mobile-nav-link {
+  color: #f2f0eb;
+}
+.mobile-nav-icon {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 0.375rem;
-}
-.mobile-drawer .nav-icon {
+  flex-shrink: 0;
   width: 1.125rem;
-  opacity: 1;
 }
-.mobile-drawer .nav-icon svg {
+.mobile-nav-icon svg {
   width: 1.125rem;
   height: 1.125rem;
+  display: block;
 }
-.mobile-drawer .nav-label {
-  opacity: 1;
-  color: inherit;
+/* 橙色标签里的文字用常规无衬线字体，不用像素字体 */
+.mobile-nav-label {
+  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
-.mobile-drawer .nav-item:hover .nav-board,
-.mobile-drawer .nav-item:focus-visible .nav-board,
-.mobile-drawer .nav-item.active .nav-board,
-.mobile-drawer .nav-item:active .nav-board {
-  transform: perspective(360px) rotateX(0deg);
+.mobile-nav-link:hover {
+  background: rgb(42 32 24 / 0.05);
 }
-.mobile-drawer .nav-item:hover,
-.mobile-drawer .nav-item.active,
-.mobile-drawer .nav-item:active {
-  color: #fff;
+.dark .mobile-nav-link:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+.mobile-nav-link:focus-visible {
+  outline: 2px solid #b44a1f;
+  outline-offset: 2px;
+}
+.dark .mobile-nav-link:focus-visible {
+  outline-color: #e37e4e;
+}
+/* 当前页：橙色字 + 浅橙底高亮 */
+.mobile-nav-link.active {
+  color: #b44a1f;
+  background: rgb(180 74 31 / 0.08);
+}
+.dark .mobile-nav-link.active {
+  color: #e37e4e;
+  background: rgb(227 126 78 / 0.12);
 }
 
 /* --- 主题切换渐变：.theme-anim 只在浅色/深色切换前后的约 1500ms 内存在，
@@ -585,10 +639,6 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
   /* 页脚的篝火/主题按钮原来只有约 28px 高，手指很难点准，统一抬到 44px */
   footer button {
     min-height: 2.75rem;
-  }
-  .mobile-drawer {
-    padding-left: 1rem;
-    padding-right: 1rem;
   }
   /* 正文里的链接、代码等长词不断行会把页面撑宽，允许在词内断行 */
   .hearth-prose {

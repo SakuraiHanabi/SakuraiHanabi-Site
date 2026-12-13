@@ -220,7 +220,7 @@ function isActive(href: string, path: string): boolean {
             aria-label="打开导航菜单"
             aria-expanded="false"
             aria-controls="mobile-nav-drawer"
-            class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-md border border-[#2A2018]/12 dark:border-white/12 text-[#2A2018] dark:text-[#E8E6E1]"
+            class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#2A2018]/12 dark:border-white/12 text-[#2A2018] dark:text-[#E8E6E1] hover:bg-[#2A2018]/5 dark:hover:bg-white/5 transition-colors"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <line x1="4" y1="7" x2="20" y2="7" />
@@ -231,11 +231,10 @@ function isActive(href: string, path: string): boolean {
         </div>
       </div>
 
-      <div
-        id="mobile-nav-drawer"
-        class="mobile-drawer md:hidden border-t border-[#2A2018]/8 dark:border-white/8 bg-[#F5EFE2] dark:bg-[#101216] px-4 py-4"
-      >
-        <nav aria-label="移动端导航" class="flex flex-row items-stretch">
+      <!-- 移动端汉堡菜单：CitrusGrid 风格的悬浮圆角卡片面板（样式见 global.css 的 .mobile-drawer）；
+           平时收起，点汉堡按钮后在页眉下方浮出一张卡片，竖排 4 个导航；桌面端隐藏 -->
+      <div id="mobile-nav-drawer" class="mobile-drawer md:hidden">
+        <nav aria-label="移动端导航" class="flex flex-col">
           {
             navLinks.map((item) => {
               const active = isActive(item.href, currentPath);
@@ -244,15 +243,10 @@ function isActive(href: string, path: string): boolean {
                   href={item.href}
                   data-astro-prefetch
                   aria-current={active ? 'page' : undefined}
-                  class={`nav-item${active ? ' active' : ''}`}
+                  class={`mobile-nav-link${active ? ' active' : ''}`}
                 >
-                  <span class="nav-clip" aria-hidden="true">
-                    <span class="nav-board" />
-                  </span>
-                  <span class="nav-content">
-                    <span class="nav-icon" aria-hidden="true" set:html={navIconSvg(item.href)} />
-                    <span class="nav-label">{item.label}</span>
-                  </span>
+                  <span class="mobile-nav-icon" aria-hidden="true" set:html={navIconSvg(item.href)} />
+                  <span class="mobile-nav-label">{item.label}</span>
                 </a>
               );
             })
@@ -289,22 +283,57 @@ function isActive(href: string, path: string): boolean {
       (function () {
         // 移动端菜单绑定：启用 ClientRouter 后页眉会在每次切页时重建，
         // 用 astro:page-load 在每次切页后重新绑定；data 标记防同一按钮重复监听，
-        // html 上的标记防 page-load 监听器本身重复注册。
+        // html 上的标记防全局监听器本身重复注册。
+        function closeMobileMenu() {
+          var drawer = document.getElementById('mobile-nav-drawer');
+          var btn = document.getElementById('mobile-menu-toggle');
+          if (drawer) drawer.classList.remove('open');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        }
         function bindMobileMenu() {
           var btn = document.getElementById('mobile-menu-toggle');
           var drawer = document.getElementById('mobile-nav-drawer');
-          if (!btn || !drawer || btn.dataset.menuBound) return;
-          btn.dataset.menuBound = 'true';
-          btn.addEventListener('click', function () {
-            var open = drawer.classList.toggle('open');
-            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (!btn || !drawer) return;
+          if (!btn.dataset.menuBound) {
+            btn.dataset.menuBound = 'true';
+            btn.addEventListener('click', function () {
+              var open = drawer.classList.toggle('open');
+              btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+          }
+          if (!drawer.dataset.linksBound) {
+            drawer.dataset.linksBound = 'true';
+            // 点导航链接后收起面板，再由 ClientRouter 正常切页
+            drawer.addEventListener('click', function (event) {
+              var target = event.target;
+              if (target && target.closest && target.closest('a')) closeMobileMenu();
+            });
+          }
+        }
+        function bindGlobalMenuHandlers() {
+          if (document.documentElement.dataset.menuGlobalBound) return;
+          document.documentElement.dataset.menuGlobalBound = 'true';
+          // 点面板外面收起
+          document.addEventListener('click', function (event) {
+            var drawer = document.getElementById('mobile-nav-drawer');
+            var btn = document.getElementById('mobile-menu-toggle');
+            if (!drawer || !drawer.classList.contains('open')) return;
+            if (drawer.contains(event.target)) return;
+            if (btn && btn.contains(event.target)) return;
+            closeMobileMenu();
+          });
+          // Esc 收起
+          document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') closeMobileMenu();
+          });
+          // ClientRouter 切页完成后收起并重新绑定（页眉可能已重建）
+          document.addEventListener('astro:page-load', function () {
+            closeMobileMenu();
+            bindMobileMenu();
           });
         }
         bindMobileMenu();
-        if (!document.documentElement.dataset.menuPageLoadBound) {
-          document.documentElement.dataset.menuPageLoadBound = 'true';
-          document.addEventListener('astro:page-load', bindMobileMenu);
-        }
+        bindGlobalMenuHandlers();
       })();
     </script>
   </body>
