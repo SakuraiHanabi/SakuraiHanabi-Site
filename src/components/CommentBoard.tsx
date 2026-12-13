@@ -53,6 +53,8 @@ export default function CommentBoard({
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  // Turnstile 不可用（脚本加载失败 / 超时，已重试过）：不堵死提交，留言照样进审核
+  const [turnstileUnavailable, setTurnstileUnavailable] = useState(false);
 
   const loadComments = useCallback(async () => {
     setLoading(true);
@@ -137,7 +139,10 @@ export default function CommentBoard({
     }
 
     try {
+      // Turnstile 拿不到 token（加载失败 / 超时，已自动重试 2 次）时返回 null：
+      // 不堵死提交，照常发留言，后端进 pending 待站长审核
       const turnstileToken = await getTurnstileToken('comment');
+      if (turnstileToken === null) setTurnstileUnavailable(true);
 
       const res = await fetch('/api/comments', {
         method: 'POST',
@@ -146,7 +151,8 @@ export default function CommentBoard({
           post_id: postId,
           nickname: cleanName,
           content: cleanContent,
-          turnstile_token: turnstileToken,
+          // 没有 token 就不传这个字段，后端按“验证不可用”放行进审核
+          turnstile_token: turnstileToken ?? undefined,
         }),
       });
 
@@ -182,6 +188,9 @@ export default function CommentBoard({
       setStatusMessage(data.message || '留言已提交，等待站长审核后公开显示');
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : '留言发送失败，请稍后重试');
+      // 提交失败 / 被拒后也清空内容框，只保留昵称（昵称存在 localStorage 里，下次自动填好）
+      // 注意：网络断了这种没确认结果的失败也会清掉草稿，访客要重打一遍
+      setContent('');
     } finally {
       setSubmitting(false);
     }
@@ -298,6 +307,10 @@ export default function CommentBoard({
             ) : statusMessage ? (
               <span role="status" className="text-[#287068] dark:text-[#65C4BB]">
                 {statusMessage}
+              </span>
+            ) : turnstileUnavailable ? (
+              <span className="text-[#75634F] dark:text-[#8E939E]">
+                人机验证未加载，留言仍会进入审核
               </span>
             ) : null}
           </div>
