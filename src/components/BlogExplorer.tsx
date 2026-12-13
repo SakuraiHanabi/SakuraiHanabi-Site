@@ -188,7 +188,7 @@ export default function BlogExplorer({ initialPosts }: BlogExplorerProps) {
                         {post.title}
                       </button>
                     ) : (
-                      <a href={`/blog/${post.slug}`}>
+                      <a href={`/blog/${post.slug}/`} data-astro-prefetch>
                         {post.title}
                       </a>
                     )}
@@ -224,7 +224,7 @@ export default function BlogExplorer({ initialPosts }: BlogExplorerProps) {
                     </button>
                   ) : (
                     <a
-                      href={`/blog/${post.slug}`}
+                      href={`/blog/${post.slug}/`} data-astro-prefetch
                       aria-label={`阅读 ${post.title}`}
                       className="inline-flex items-center min-h-[2.75rem] gap-1.5 text-xs font-medium text-[#75634F] dark:text-[#8E939E] group-hover:text-[#B44A1F] dark:group-hover:text-[#E37E4E] transition-colors whitespace-nowrap"
                     >

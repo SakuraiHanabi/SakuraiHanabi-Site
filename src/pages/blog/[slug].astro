@@ -30,13 +30,13 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 <BaseLayout
   title={`${post.data.title} · SakuraiHanabi`}
   description={post.data.description}
-  currentPath={`/blog/${slug}`}
+  currentPath={`/blog/${slug}/`}
 >
-  <article class="max-w-5xl mx-auto px-6 sm:px-10 pt-12 pb-16">
+  <article class="max-w-5xl mx-auto px-4 sm:px-10 pt-12 pb-16">
     {/* Breadcrumb & Header */}
     <div class="max-w-3xl space-y-4">
       <a
-        href="/blog"
+        href="/blog/" data-astro-prefetch
         class="inline-flex items-center gap-1.5 text-xs font-medium text-[#75634F] dark:text-[#8E939E] hover:text-[#B44A1F] dark:hover:text-[#E37E4E] transition-colors"
       >
         ← 返回全部文章
@@ -114,7 +114,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
             {
               prevPost && (
                 <a
-                  href={`/blog/${prevPost.id.replace(/\.md$/, '')}`}
+                  href={`/blog/${prevPost.id.replace(/\.md$/, '')}/`} data-astro-prefetch
                   class="block p-4 hibit-card bg-[#FBF6EA]/50 dark:bg-[#14171D] hover:border-[#B44A1F] dark:hover:border-[#E37E4E] transition-colors"
                 >
                   <div class="text-xs text-[#75634F] dark:text-[#8E939E] mb-1">← 较早一篇</div>
@@ -129,7 +129,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
             {
               nextPost && (
                 <a
-                  href={`/blog/${nextPost.id.replace(/\.md$/, '')}`}
+                  href={`/blog/${nextPost.id.replace(/\.md$/, '')}/`} data-astro-prefetch
                   class="block p-4 hibit-card bg-[#FBF6EA]/50 dark:bg-[#14171D] hover:border-[#B44A1F] dark:hover:border-[#E37E4E] transition-colors sm:text-right"
                 >
                   <div class="text-xs text-[#75634F] dark:text-[#8E939E] mb-1">较新一篇 →</div>
@@ -189,7 +189,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
           </dl>
           <div class="pt-2 border-t border-[#2A2018]/8 dark:border-white/8">
             <a
-              href="/ship-log"
+              href="/ship-log/" data-astro-prefetch
               class="font-medium text-[#B44A1F] dark:text-[#E37E4E] hover:underline"
             >
               在思考脉络中查看关联文章 →

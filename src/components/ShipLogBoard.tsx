@@ -196,7 +196,7 @@ export default function ShipLogBoard({ posts }: ShipLogBoardProps) {
               </div>
 
               <a
-                href={`/blog/${selectedNode.slug}`}
+                href={`/blog/${selectedNode.slug}/`} data-astro-prefetch
                 className="hibit-btn inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 min-h-[2.75rem] bg-[#2A2018] text-[#F7F1E3] dark:bg-[#F2F0EB] dark:text-[#101216] text-sm font-medium hover:bg-[#B44A1F] hover:border-[#B44A1F] dark:hover:bg-[#E37E4E] dark:hover:border-[#E37E4E] dark:hover:text-white"
               >
                 <span>阅读全文</span>

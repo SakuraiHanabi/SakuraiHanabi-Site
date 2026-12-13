@@ -18,19 +18,19 @@ const {
 
 const navLinks = [
   { href: '/', label: '首页' },
-  { href: '/blog', label: '文章' },
-  { href: '/ship-log', label: '脉络' },
-  { href: '/about', label: '关于' },
+  { href: '/blog/', label: '文章' },
+  { href: '/ship-log/', label: '脉络' },
+  { href: '/about/', label: '关于' },
 ];
 
 // 导航图标：24px 描边线条图标（与线上版一致），板面翻下时图标换成白色文字。
 const navIcons: Record<string, string> = {
   '/': '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
-  '/blog':
+  '/blog/':
     '<path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/><path d="M9 12h6"/><path d="M9 16h6"/>',
-  '/ship-log':
+  '/ship-log/':
     '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.7 6.8-4.4"/><path d="m8.6 13.3 6.8 4.4"/>',
-  '/about':
+  '/about/':
     '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
 };
 
@@ -39,8 +39,10 @@ function navIconSvg(href: string): string {
 }
 
 function isActive(href: string, path: string): boolean {
-  if (href === '/') return path === '/';
-  return path === href || path.startsWith(`${href}/`);
+  // 先去掉两边尾斜杠再比，避免 /blog/ 与 /blog/<slug> 判当前页失效
+  const trim = (s: string) => (s.length > 1 ? s.replace(/\/$/, '') : s);
+  if (trim(href) === '') return trim(path) === '';
+  return trim(path) === trim(href) || trim(path).startsWith(`${trim(href)}/`);
 }
 ---
 
@@ -151,6 +153,7 @@ function isActive(href: string, path: string): boolean {
               return (
                 <a
                   href={item.href}
+                  data-astro-prefetch
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
                   class={`nav-item${active ? ' active' : ''}`}
@@ -198,6 +201,7 @@ function isActive(href: string, path: string): boolean {
               return (
                 <a
                   href={item.href}
+                  data-astro-prefetch
                   aria-current={active ? 'page' : undefined}
                   class={`nav-item${active ? ' active' : ''}`}
                 >
@@ -228,9 +232,9 @@ function isActive(href: string, path: string): boolean {
         </p>
 
         <div class="flex flex-wrap items-center gap-4 text-xs text-[#75634F] dark:text-[#8E939E]">
-          <a href="/blog" class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">文章</a>
-          <a href="/ship-log" class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">脉络</a>
-          <a href="/about" class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">关于</a>
+          <a href="/blog/" data-astro-prefetch class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">文章</a>
+          <a href="/ship-log/" data-astro-prefetch class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">脉络</a>
+          <a href="/about/" data-astro-prefetch class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">关于</a>
           <a href="/rss.xml" class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">RSS</a>
           <span aria-hidden="true" class="text-[#2A2018]/15 dark:text-white/15">·</span>
           <CampfireAudioToggle client:load />

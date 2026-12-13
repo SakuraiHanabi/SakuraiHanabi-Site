@@ -25,6 +25,14 @@ function copyUnbundledSrcAssets() {
 
 export default defineConfig({
   site: process.env.APP_URL || 'https://sakuraihanabi.dpdns.org',
+  // 尾斜杠统一：站内页面地址一律带尾斜杠，避免无斜杠地址被服务器 308 跳转多跑一趟
+  trailingSlash: 'always',
+  // 悬停预加载：只预加载带 data-astro-prefetch 的链接，鼠标悬停 80ms 后才取；
+  // 省流量模式 / 慢网下 Astro 会自动跳过悬停预加载，改在点按时才取
+  prefetch: {
+    prefetchAll: false,
+    defaultStrategy: 'hover',
+  },
   server: {
     port: 3000,
     host: true,
