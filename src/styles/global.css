@@ -789,7 +789,7 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
   opacity: 0;
   transform: translateY(8px);
   pointer-events: none;
-  transition: opacity 300ms ease, transform 300ms ease, background-color 150ms ease, color 150ms ease;
+  transition: opacity 300ms ease, transform 300ms ease, bottom 200ms ease, background-color 150ms ease, color 150ms ease;
   box-shadow: 0 2px 10px rgba(42, 32, 24, 0.12);
 }
 .dark .rocket-top-btn {
@@ -844,8 +844,12 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
 .rocket-launching .rocket-spark {
   animation: rocket-spark 600ms ease;
 }
-/* 减弱动态效果的用户：不做窜升和星星动画，只做普通回顶 */
+/* 减弱动态效果的用户：不做窜升和星星动画，只做普通回顶；
+   火箭上下移动也不做平滑过渡，直接到位 */
 @media (prefers-reduced-motion: reduce) {
+  .rocket-top-btn {
+    transition: none;
+  }
   .rocket-launching .rocket-icon,
   .rocket-launching .rocket-spark {
     animation: none;
