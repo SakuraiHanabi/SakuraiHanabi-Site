@@ -8,14 +8,13 @@
 <title>SakuraiHanabi · 个人博客</title>
 <meta name="description" content="SakuraiHanabi 的极简个人博客 —— 基于 Astro 与 Markdown，融合 Hi-Bit 像素美学与探索随笔。" />
 <script>
-/* Load the Fusion Pixel webfont from its bytes via fetch + FontFace,
-   not a CSS @font-face url(): the desktop web preview rewrites CSS asset
-   urls to a placeholder image and native font-url loading bypasses its
-   asset channel, so headings/nav fell back to a non-pixel font there
-   (mobile was unaffected). fetch() resolves the local asset on both,
-   the same way the page's images load. */
+/* 用 fetch + FontFace 从字节流加载 Fusion Pixel 字体，
+   不用 CSS @font-face 的链接：桌面网页预览会把 CSS 里的资源链接
+   改写成占位图，原生字体链接绕过了它的资源通道，标题和导航
+   就回落成了非像素字体（手机不受影响）。fetch() 在两端都能
+   解析本地资源，和页面图片的加载方式一样。 */
 (function(){
-  var FONT_URL='font.woff2';
+  var FONT_URL='assets/fonts/font.woff2';
   function addFace(source){
     var face=new FontFace('Fusion Pixel',source,
       {weight:'400 700',style:'normal',display:'swap'});
@@ -31,24 +30,23 @@
         if(attempt<2){ setTimeout(function(){ loadPixelFont(attempt+1); },1200); }
       });
   }
-  try{ loadPixelFont(0); }catch(e){ /* CSS mono stack remains as fallback */ }
+  try{ loadPixelFont(0); }catch(e){ /* CSS 等宽字体栈作为后备 */ }
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
-/* 'Fusion Pixel' is registered by the FontFace script in <head> (see there). */
+/* “Fusion Pixel”由 <head> 里的 FontFace 脚本注册（见上文）。 */
 :root{
   --font-display:'Fusion Pixel','JetBrains Mono',ui-monospace,monospace;
   --font-pixel:'Fusion Pixel','JetBrains Mono',ui-monospace,monospace;
   --font-sans:'JetBrains Mono','Noto Sans SC',-apple-system,BlinkMacSystemFont,sans-serif;
   --font-code:'JetBrains Mono','Noto Sans SC',ui-monospace,monospace;
-  /* light mode: warm rice-white / cream instead of near-white, so it is
-     gentler on the eyes; header, drawer and footer all sit on --bg, and
-     cards/buttons/inputs are warm off-whites a step lighter than it.
-     Ink is a warm dark brown and accent/teal are deepened a touch so
-     small text keeps its contrast on the cream. */
+  /* 浅色模式：用暖米白/奶油色代替接近纯白，看起来更柔和；页眉、
+     抽屉和页脚都用 --bg，卡片/按钮/输入框用比它浅一档的暖白色。
+     文字是暖深棕，主色和青色加深了一点，小字在奶油底上
+     仍能保持对比度。 */
   --bg:#F5EFE2; --ink:#2A2018; --heading:#2A2018; --muted:#75634F; --secondary:#5C4E3E;
   --accent:#B44A1F; --nav-block:#E66231; --line:rgba(74,56,38,.14); --line-soft:rgba(74,56,38,.10);
   --card:rgba(255,251,240,.62); --btn-bg:#FBF6EA; --input-bg:#FFFBF1;
@@ -70,19 +68,16 @@ html.dark{
   --primary-bg:#F2F0EB; --primary-ink:#101216;
   --teal:#65C4BB;
 }
-/* theme switch gradient: .theme-anim exists only for the ~1000ms around a
-   light/dark toggle (added/removed in toggleTheme), so every color-bearing
-   property — page background, text, cards, nav, borders, shadows, icon
-   fill/stroke — eases to the new palette instead of snapping. It is not a
-   permanent transition: outside that window hover/flip timings are untouched,
-   and first paint never animates. Only color-class properties are listed —
-   transform/opacity are deliberately absent and no transition-delay is
-   forced — and the nav flip layers (.nav-board/.nav-icon/.nav-label) are
-   excluded outright, so a flip caught mid-toggle keeps its own 500ms board
-   timing and the icon/label fade delays instead of being stretched to
-   1000ms with the delay cleared. (The board's orange and the label's white
-   are the same in both themes, and the icon inherits the nav item's
-   transitioning color, so excluding them loses no color gradient.) */
+/* 主题切换渐变：.theme-anim 只在浅色/深色切换前后的约 1000ms 内存在
+   （在 toggleTheme 里添加/移除），让所有带颜色的属性——页面背景、
+   文字、卡片、导航、边框、阴影、图标填充/描边——都平滑过渡到新配色，
+   而不是瞬间跳变。它不是永久过渡：这段时间之外，悬停/翻转的时间
+   不变，首屏也不做动画。只列出颜色类属性——特意不含 transform/opacity，
+   也不强制 transition-delay——导航翻转层（.nav-board/.nav-icon/.nav-label）
+   直接排除在外，所以切换中途的翻转仍保持自己的 500ms 板面时间和
+   图标/文字淡入延迟，不会被拉长到 1000ms 且延迟被清掉。（板面的橙色
+   和文字的白色在两种主题下相同，图标继承导航项正在过渡的颜色，
+   所以排除它们不会丢掉颜色渐变。） */
 html.theme-anim,
 html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label),
 html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::before,
@@ -128,10 +123,10 @@ html.dark .hibit-divider{background-image:linear-gradient(to right,rgba(255,255,
 .btn-ghost{background:var(--btn-bg);color:var(--ink);padding:.5rem .875rem;font-size:.875rem;font-weight:500;white-space:nowrap}
 .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
 
-/* header */
+/* 页眉 */
 header.site{border-bottom:1px solid var(--line);background:var(--bg)}
-/* 1fr/auto/1fr grid keeps the nav centered in the header content column;
-   space-between pushed it right by half the wordmark width */
+/* 1fr/auto/1fr 网格让导航在页眉内容列里居中；space-between 会让它
+   向右偏半个站名宽度 */
 .header-in{height:4rem;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:1rem}
 .wordmark{grid-column:1;justify-self:start;display:inline-flex;align-items:center;gap:.5rem;font-family:var(--font-display);font-size:1.125rem;font-weight:500;letter-spacing:-.01em;color:var(--heading);white-space:nowrap;flex-shrink:0;padding:.5rem 0}
 .wordmark:hover{color:var(--accent)}
@@ -149,15 +144,15 @@ nav.main{display:none;grid-column:2;justify-self:center;align-items:flex-start;a
 nav.main a.nav-item{position:relative;isolation:isolate;display:flex;align-items:center;
   white-space:nowrap;flex:0 0 3.75rem;width:3.75rem;height:100%;padding:0;
   font-size:.9rem;font-weight:500;color:var(--heading);border-radius:0}
-/* cover layer: the clip crops the board to the slot, so the folded board
-   and its perspective overshoot mid-flip never leak outside the item */
+/* 覆盖层：裁剪框把板面裁到格子内，折起的板面和翻转中途的透视
+   超出部分不会漏到格子外面 */
 .nav-clip{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .nav-board{position:absolute;inset:0;display:block;background:var(--nav-block);
   transform-origin:50% 0;transform:perspective(360px) rotateX(90deg);
   backface-visibility:hidden;will-change:transform;
   transition:transform 500ms cubic-bezier(.25,.8,.35,1)}
-/* foreground layer: icon and label stacked in the same centered cell,
-   upright at all times, never resized, never rotated with the board */
+/* 前景层：图标和文字叠在同一个居中格子里，始终保持正立，
+   不缩放，也不跟着板面旋转 */
 nav.main .nav-content{position:absolute;inset:0;z-index:2;pointer-events:none;
   display:grid;place-items:center}
 nav.main .nav-icon,nav.main .nav-label{grid-area:1/1}
@@ -165,7 +160,7 @@ nav.main .nav-icon,nav.main .nav-label{grid-area:1/1}
 .nav-icon svg{width:1.25rem;height:1.25rem;flex-shrink:0;display:block}
 nav.main .nav-icon{width:auto;align-items:center;justify-content:center;
   opacity:1;transition:opacity 270ms ease 140ms}
-/* label inside the orange tab uses a regular sans, not the pixel font */
+/* 橙色标签里的文字用常规无衬线字体，不用像素字体 */
 .nav-label{white-space:nowrap;
   font-family:'Noto Sans SC',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   font-weight:500;letter-spacing:.02em}
@@ -189,8 +184,8 @@ nav.main a.nav-item:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 @media(min-width:640px){.write-btn{font-size:.875rem}}
 .menu-btn{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:.375rem;border:1px solid var(--line);color:var(--ink)}
 @media(min-width:768px){.menu-btn{display:none}}
-/* drawer is a row of tabs hanging flush from the header's bottom edge,
-   same tab shape as desktop — not full-row rounded blocks */
+/* 抽屉是一排贴着页眉底边垂下的标签，
+   和桌面端一样的标签形状——不是整行圆角块 */
 .mobile-drawer{display:none;border-top:1px solid var(--line-soft);background:var(--bg);padding:0 1.5rem 1rem}
 .mobile-drawer.open{display:block}
 @media(min-width:768px){.mobile-drawer{display:none!important}}
@@ -198,7 +193,7 @@ nav.main a.nav-item:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 .mobile-drawer a.nav-item{position:relative;isolation:isolate;flex:1 1 0;display:flex;align-items:center;justify-content:center;
   min-height:3.25rem;padding:.75rem .375rem;border-radius:0;font-size:.875rem;font-weight:500;color:var(--heading);
   transition:color 150ms ease}
-/* drawer uses the same clip/board/content layers: the board flips down
+/* 抽屉用同样的裁剪/板面/内容层：板面翻下
    behind the content on the current page, icon + label stay visible
    (no hover to swap them on touch) and turn white over the board */
 .mobile-drawer .nav-content{position:relative;z-index:2;pointer-events:none;
@@ -212,7 +207,7 @@ nav.main a.nav-item:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 .mobile-drawer a.nav-item:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 main{flex:1;width:100%}
 
-/* footer */
+/* 页脚 */
 footer.site{border-top:1px solid var(--line-soft);margin-top:6rem}
 .footer-in{padding-top:2.5rem;padding-bottom:2.5rem;display:flex;flex-direction:column;gap:1.5rem}
 @media(min-width:640px){.footer-in{flex-direction:row;align-items:center;justify-content:space-between}}
@@ -225,7 +220,7 @@ footer.site{border-top:1px solid var(--line-soft);margin-top:6rem}
 .pill-toggle:hover{color:var(--heading)}
 .pill-toggle.on{border-color:var(--accent);color:var(--accent);background:rgba(194,82,36,.06)}
 
-/* home — full-screen hero */
+/* 首页——全屏主视觉 */
 .hero-full{position:relative;min-height:calc(100svh - 4rem);display:flex;align-items:flex-end;overflow:hidden;background:#16181E;color:#FAF9F6;border-bottom:1px solid var(--line)}
 .hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;display:block}
 .hero-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(14,11,10,.84) 0%,rgba(14,11,10,.56) 34%,rgba(14,11,10,.10) 62%,rgba(14,11,10,.16) 100%),linear-gradient(to right,rgba(14,11,10,.52),rgba(14,11,10,0) 65%)}
@@ -286,7 +281,7 @@ footer.site{border-top:1px solid var(--line-soft);margin-top:6rem}
 .site-note-links a{padding:.5rem 0;text-decoration:underline;text-underline-offset:4px}
 .site-note-links .accent{color:var(--accent)}
 
-/* page heads */
+/* 页面标题区 */
 .page{padding-top:3.5rem;padding-bottom:4rem}
 .page-head{max-width:36rem;margin-bottom:2.5rem}
 .eyebrow{font-size:.75rem;font-weight:500;color:var(--accent);margin:0 0 .625rem}
@@ -296,7 +291,7 @@ footer.site{border-top:1px solid var(--line-soft);margin-top:6rem}
 .page-head code{font-size:.75rem;padding:.125rem .375rem;border-radius:.25rem;background:rgba(74,56,38,.05)}
 html.dark .page-head code{background:rgba(255,255,255,.1)}
 
-/* blog explorer */
+/* 文章浏览 */
 .toolbar{padding-bottom:1.5rem;border-bottom:1px solid var(--line-soft);margin-bottom:0}
 .search-box{max-width:28rem;margin-bottom:1.25rem}
 .field-label{display:block;font-size:.75rem;font-weight:500;color:var(--secondary);margin-bottom:.375rem}
@@ -334,7 +329,7 @@ html.dark .cat-btn{border-color:rgba(255,255,255,.16)}
 .empty h2{font-size:1.25rem;color:var(--heading);margin-bottom:.75rem}
 .empty p{font-size:.875rem;color:var(--secondary);margin:0 0 1rem}
 
-/* modal */
+/* 弹窗 */
 .modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:1rem}
 .modal{width:100%;max-width:48rem;max-height:85vh;overflow-y:auto;background:var(--bg);padding:1.5rem}
 @media(min-width:640px){.modal{padding:2rem}}
@@ -345,7 +340,7 @@ html.dark .cat-btn{border-color:rgba(255,255,255,.16)}
 .modal-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1rem}
 .export-text{width:100%;min-height:11rem;margin-top:1rem;padding:.875rem;font-family:var(--font-code);font-size:.8125rem;line-height:1.6;border:1px solid var(--card-border);border-radius:2px;background:var(--input-bg);color:var(--ink);resize:vertical}
 
-/* ship log */
+/* 飞船日志 */
 .ship-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}
 .ship-count{font-size:.75rem;color:var(--muted);margin:0}
 .ship-grid{display:grid;grid-template-columns:1fr;gap:1.5rem;align-items:stretch}
@@ -374,7 +369,7 @@ html.dark .cat-btn{border-color:rgba(255,255,255,.16)}
 .related button:hover{border-color:var(--accent)}
 .read-full{justify-content:center;gap:.5rem;width:100%;padding:.625rem 1rem;font-size:.875rem;font-weight:500}
 
-/* article */
+/* 文章页 */
 .article{padding-top:3rem;padding-bottom:4rem}
 .article-head{max-width:48rem}
 .back-link{display:inline-flex;align-items:center;gap:.375rem;font-size:.75rem;font-weight:500;color:var(--muted);padding:.5rem 0;margin-bottom:1rem}
@@ -416,7 +411,7 @@ html.dark .cat-btn{border-color:rgba(255,255,255,.16)}
 .progress-track{position:fixed;top:0;left:0;right:0;height:2px;z-index:50;pointer-events:none;background:transparent}
 .progress-bar{height:100%;background:var(--accent);transform-origin:left;transform:scaleX(0)}
 
-/* prose */
+/* 正文排版 */
 .hearth-prose{font-family:var(--font-sans);font-size:.98rem;line-height:1.85;max-width:68ch;color:#33291E;overflow-wrap:break-word}
 html.dark .hearth-prose{color:#DDD8CE}
 .hearth-prose h1,.hearth-prose h2{font-family:var(--font-sans);font-size:1.45rem;font-weight:600;letter-spacing:-.01em;margin:2.5rem 0 .9rem;scroll-margin-top:5.5rem;color:var(--heading)}
@@ -435,7 +430,7 @@ html.dark .hearth-prose :not(pre)>code{background:rgba(255,255,255,.08)}
 .hearth-prose hr{margin:2.5rem 0;border:0;border-top:1px solid var(--line)}
 .preview-empty{font-size:.875rem;color:var(--muted);font-style:italic;margin:0}
 
-/* about */
+/* 关于页 */
 .about{max-width:48rem;padding-top:3.5rem;padding-bottom:4rem}
 .about-head{display:flex;flex-direction:column;gap:1.5rem;padding-bottom:2.5rem;border-bottom:1px solid var(--line-soft);margin-bottom:3rem}
 @media(min-width:640px){.about-head{flex-direction:row;align-items:center}}
@@ -452,7 +447,7 @@ html.dark .hearth-prose :not(pre)>code{background:rgba(255,255,255,.08)}
 .about-contact a{padding:.5rem 0;text-decoration:underline;text-underline-offset:4px}
 .about-contact a.accent{color:var(--accent)}
 
-/* write */
+/* 写作台 */
 .meta-card{background:var(--card);padding:1.25rem;margin-bottom:1.5rem}
 @media(min-width:640px){.meta-card{padding:1.5rem}}
 .meta-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
@@ -494,7 +489,7 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
 .small-btn:hover{border-color:var(--accent)}
 .small-btn.danger{color:var(--accent)}
 .small-btn.danger:hover{background:rgba(194,82,36,.1)}
-/* ---------- mobile UI (phones, ≤767px) ----------
+/* ---------- 手机端界面（手机，≤767px） ----------
    Same layout & style as desktop, reflowed: single column,
    ≥44px touch targets, 16px form text (no focus zoom),
    fluid hero title so no line can overflow narrow screens. */
@@ -503,7 +498,7 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
   .btn-primary{min-height:3rem;padding:.75rem 1.25rem}
   .btn-ghost{min-height:2.75rem;padding:.625rem 1rem}
 
-  /* header + drawer */
+  /* 页眉 + 抽屉 */
   .header-in{height:3.75rem;gap:.75rem}
   .wordmark{font-size:1rem;gap:.375rem;min-height:2.75rem;min-width:0}
   .header-actions{gap:.5rem}
@@ -512,14 +507,14 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
   .mobile-drawer{padding:0 1.25rem 1rem}
   .mobile-drawer a{min-height:3.25rem;padding:.75rem .25rem;font-size:.875rem}
 
-  /* footer */
+  /* 页脚 */
   footer.site{margin-top:3.5rem}
   .footer-in{padding-top:2rem;padding-bottom:2rem;gap:1.25rem}
   .footer-links{gap:.25rem .875rem}
   .footer-links>a{display:inline-flex;align-items:center;min-height:2.75rem;padding:.5rem 0}
   .pill-toggle{min-height:2.75rem;padding:.5rem .75rem;font-size:.8125rem}
 
-  /* home hero */
+  /* 首页主视觉 */
   .hero-full{min-height:calc(100svh - 3.75rem);min-height:calc(100dvh - 3.75rem)}
   .hero-in{padding-top:2.5rem;padding-bottom:6rem;gap:1.125rem}
   .avatar{width:2.75rem;height:2.75rem}
@@ -531,7 +526,7 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
   .text-link{display:inline-flex;align-items:center;min-height:2.75rem}
   .scroll-cue{min-height:2.75rem;bottom:calc(.375rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 
-  /* home list + note */
+  /* 首页列表 + 备注 */
   .section{padding-top:2.5rem;padding-bottom:2.5rem}
   .section-head{padding-bottom:1rem}
   .section-head h2{font-size:1.375rem}
@@ -545,18 +540,18 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
   .site-note-links{gap:1.25rem}
   .site-note-links a{display:inline-flex;align-items:center;min-height:2.75rem}
 
-  /* page heads */
+  /* 页面标题区 */
   .page{padding-top:2rem;padding-bottom:3rem}
   .page-head{margin-bottom:1.75rem}
   .page-head h1{font-size:1.75rem;line-height:1.3}
   .page-head p.sub{font-size:.9375rem}
 
-  /* forms: 16px text prevents auto-zoom on focus */
+  /* 表单：16px 文字防止聚焦时自动缩放 */
   .text-input,.plain-input,select.plain-input,textarea.md{font-size:1rem;min-height:3rem}
   .text-input{padding:.625rem 1rem .625rem 2.5rem}
   .plain-input{padding:.625rem .875rem}
 
-  /* article list */
+  /* 文章列表 */
   .search-box{max-width:none}
   .filter-row{flex-direction:column;align-items:stretch;gap:.75rem}
   .cat-btn{min-height:2.75rem;padding:.5rem .875rem;font-size:.8125rem}
@@ -570,13 +565,13 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
   .empty{padding:2.5rem 1.25rem}
   .empty .btn-primary{justify-content:center}
 
-  /* draft preview modal */
+  /* 草稿预览弹窗 */
   .modal-backdrop{padding:.75rem}
   .modal{max-height:calc(100dvh - 1.5rem);padding:1.25rem}
   .modal-head h3{font-size:1.25rem;line-height:1.35}
   .icon-btn{width:2.75rem;height:2.75rem;align-items:center;justify-content:center;flex-shrink:0}
 
-  /* ship log */
+  /* 飞船日志 */
   .ship-toolbar{flex-direction:column;align-items:stretch;gap:.75rem}
   .ship-board{min-height:30rem;padding:.75rem}
   .ship-node{max-width:7.5rem;min-height:2.75rem;padding:.5rem .625rem}
@@ -585,7 +580,7 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
   .related button{min-height:3rem}
   .read-full{min-height:3rem}
 
-  /* article */
+  /* 文章页 */
   .article{padding-top:1.75rem;padding-bottom:3rem}
   .back-link{min-height:2.75rem;margin-bottom:.5rem}
   .article h1{font-size:1.75rem;line-height:1.3}
@@ -608,7 +603,7 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
   .toc button{display:flex;align-items:center;width:100%;min-height:2.75rem;padding:.5rem 0}
   .side-link a{display:inline-flex;align-items:center;min-height:2.75rem}
 
-  /* about */
+  /* 关于页 */
   .about{padding-top:2rem;padding-bottom:3rem}
   .about-head{gap:1.25rem;padding-bottom:2rem;margin-bottom:2.25rem}
   .about-avatar{width:5rem;height:5rem}
@@ -620,7 +615,7 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
   .about-contact .links{flex-direction:column;align-items:flex-start;gap:0;width:100%}
   .about-contact a{display:inline-flex;align-items:center;min-height:2.75rem;overflow-wrap:anywhere;word-break:break-all}
 
-  /* writing desk */
+  /* 写作台 */
   .meta-card{padding:1.125rem}
   .meta-card-head{gap:.75rem}
   .template-btn{min-height:2.75rem;padding:.5rem .75rem}
@@ -638,7 +633,7 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
   .small-btn{flex:1;justify-content:center;min-height:2.75rem}
 }
 
-/* very narrow phones (≤380px): tighten chrome, keep targets */
+/* 超窄手机（≤380px）：收紧边框，保持可点区域 */
 @media(max-width:380px){
   .wrap{padding-left:1rem;padding-right:1rem}
   .wordmark{font-size:.9375rem}
@@ -686,7 +681,7 @@ html.dark .small-btn{border-color:rgba(255,255,255,.15)}
 <div id="modal-root"></div>
 <script>
 "use strict";
-/* ---------- pixel icons (from HiBitSprites) ---------- */
+/* ---------- 像素图标（来自 HiBitSprites） ---------- */
 function svgIcon(inner,size){
   return '<svg viewBox="0 0 16 16" width="'+size+'" height="'+size+'" shape-rendering="crispEdges" aria-hidden="true" style="flex-shrink:0;display:block">'+inner+'</svg>';
 }
@@ -703,23 +698,23 @@ var ICONS={
 };
 document.querySelectorAll("[data-icon]").forEach(function(el){ el.innerHTML=ICONS[el.getAttribute("data-icon")]||""; el.style.display="inline-flex"; });
 
-/* ---------- data (from src/content/blog/*.md, verbatim) ---------- */
-var POSTS=[{"slug": "twenty-two-minutes-at-the-campfire", "title": "木炉星篝火旁的 22 分钟", "description": "为什么《星际拓荒》能用没有任务清单的 22 分钟循环，成为最令人难忘的宇宙诗篇。", "pubDate": "2026-12-10", "category": "星际拓荒", "planet": "Timber Hearth", "frequency": "Outer Wilds Ventures", "coverImage": "img1.jpg", "featured": true, "coordinates": "TH-01 · 00:00", "connections": ["nomai-architecture-and-knowledge-locks", "notes-from-the-quantum-moon"], "body": "第一次在木炉星的松林里醒来时，头顶是转动着巨型气旋的深巨星，身旁是噼啪作响的营火与一块烤得微焦的棉花糖。**《星际拓荒》（Outer Wilds）** 从一开始就没有在屏幕角落塞满“主线任务 0/12”或等级数值，它只给了你一台信号镜、一艘木质飞船，以及一句朴素的告别：\n\n> “宇宙很大，去看看外面吧，但别忘了在太阳落下前回来烤棉花糖。”\n\n## 没有经验值，只有“知道”的重量\n\n绝大多数开放世界游戏依赖数值成长驱动探索——更好的装备、更高的攻击力、解锁新技能树。而《星际拓荒》把**“知识”本身做成了唯一的钥匙**。\n\n从第一次进入循环到最终抵达宇宙之眼，主角身上没有任何一项属性数值发生变化。改变的只有你对这个小小太阳系运转规律的理解：\n\n- 你知道沙漏双星的流沙何时会淹没太阳城；\n- 你知道如何顺着逆时针旋风潜入深巨星核心；\n- 你知道面对量子碎石时，只需按下一张照片，就能把不确定性锚定在眼前。\n\n这种设计让每一次重新醒来都不再是“重复刷图”，而是一次带着全新假设出发的田野观测。\n\n## 飞船日志：把碎片拼成星图\n\n游戏里最令我着迷的系统，是船舱角落那块亮着微光的**飞船日志（Ship Log）**。每当你阅读一段挪麦人留下的墙面铭文，屏幕一角就会轻轻响起提示音，节点与连线自动延伸。\n\n我搭建这个个人网站的初衷也与它相似：博客不该只是按时间倒序堆砌的流水账，它也可以是一张可以随时连接、回溯、重组的**思考星图**。写下的每一篇随笔、每一个工程笔记，都是在不同星球之间留下的观测坐标。\n\n## 接受结束，才能真正开始\n\n22 分钟很短，短到你常常刚看清悬空城的壁画，远处就传来了《End Times》那段标志性的合成器旋律。夕阳膨胀成幽蓝的超新星，把所有未读完的碑文吞没。\n\n但当你一次次在营火边听着宇航员们的班卓琴、口琴与长笛合奏时，你会突然明白：正因为万物终将迎来热寂，当下这一刻的好奇、记录与相聚，才显得格外珍贵。"}, {"slug": "nomai-architecture-and-knowledge-locks", "title": "挪麦人的螺旋建筑与“知识锁”设计", "description": "从碎空星的悬空城出发，聊一聊信息可视化、空间引导与非线性叙事的克制美学。", "pubDate": "2026-12-04", "category": "空间设计", "planet": "Brittle Hollow", "frequency": "Nomai Architecture", "coverImage": "img2.jpg", "featured": true, "coordinates": "BH-04 · 08:42", "connections": ["twenty-two-minutes-at-the-campfire", "orbital-mechanics-and-fragile-worlds"], "body": "如果说木炉星代表温暖与直觉，那么**碎空星（Brittle Hollow）**则完全属于挪麦人（Nomai）的理性与浪漫。整颗星球像一颗被内部黑洞缓慢吞噬的空心晶洞，而悬浮在穹顶之下的**悬空城（Hanging City）**，可能是游戏史上最巧妙的空间叙事课之一。\n\n## 建筑本身就是导览手册\n\n走在碎空星的砂岩长廊里，你几乎看不到现代 UI 式的箭头指引。设计师用几何结构替代了提示文字：\n\n1. **蓝色发光条与螺旋阶梯**：所有重要通道都顺着重力水晶与弧形拱廊自然延伸，视线顺着线条就能找到下一层入口；\n2. **文字的颜色与分支结构**：挪麦墙面对话会用不同颜色区分说话者，就像一棵长在墙上的对话树，让几千年前的科学讨论变得触手可及；\n3. **白洞站的温柔容错**：就算不小心跌入碎空星中心的黑洞，你也不会立刻死亡，而是被传送到星系边缘的白洞站——在那里，你刚好能学会如何利用跃迁塔返回。\n\n## 把这种克制带回网页设计\n\n做个人网站时，人很容易陷入“功能越多越好”的冲动：侧边栏塞满统计数字、卡片周围套满彩色胶囊标签、顶部导航栏摆满按钮。\n\n> 真正好的空间，是让访客一眼知道往哪里走，同时把呼吸感留给文字本身。\n\n在这座个人观测站里，我刻意去掉了所有无意义的装饰角标与花哨弹窗，只留下：\n\n- 清晰的版式层次与足够的留白；\n- 按时间、星球、频段三种角度浏览的轻量化过滤；\n- 把阅读进度与章节目录安静地放在视线边缘，不打扰思考。"}, {"slug": "astro-static-observatory-on-sandbox", "title": "用 Astro 在沙盒服务器上搭建零数据库博客", "description": "为什么个人博客不需要庞大的后端数据库，以及如何用 Astro Content Collections 构建极速静态站点。", "pubDate": "2026-11-28", "category": "前端工程", "planet": "Giant's Deep", "frequency": "Hearthian Craft", "coverImage": "img3.jpg", "featured": true, "coordinates": "GD-02 · 14:15", "connections": ["nomai-architecture-and-knowledge-locks", "orbital-mechanics-and-fragile-worlds"], "body": "很多人刚开始想搭个人博客时，第一反应往往是：是不是要先买一台高配服务器、装 MySQL、写后台管理系统？其实对绝大多数个人写作者来说，**纯静态 + 本地 Markdown** 才是最轻盈、最长寿的解法。\n\n## 为什么选择 Astro\n\nAstro 的核心哲学叫 **Islands Architecture（群岛架构）**——默认将整站渲染为零 JavaScript 开销的纯静态 HTML，只在真正需要交互的局部区域（比如太阳系星图、信号频段筛选、Markdown 写作台）按需水合 React 组件。\n\n这对部署在个人沙盒服务器上的网站非常友好：\n\n- **零数据库运维**：所有文章就是 `src/content/blog/*.md`，Git 仓库本身就是你的版本历史与备份；\n- **构建产物极小**：运行 `npm run build` 后生成纯静态 `dist/` 目录，用 Nginx、Caddy 或任意静态托管即可跑满带宽；\n- **强类型内容校验**：借助 `src/content.config.ts` 里的 Zod Schema，每篇文章的日期、所属星球、频段分类都会在构建时自动校验。\n\n## 写作工作流：本地预览 + 一键导出\n\n为了兼顾“静态文件易维护”和“随时随地想写几句”的便利，这个网站内置了一个纯前端的 **Markdown 写作台（`/write`）**：\n\n```markdown\n---\ntitle: \"新观测笔记\"\ncategory: \"随笔手记\"\nplanet: \"Timber Hearth\"\n---\n```\n\n草稿会实时保存在浏览器的本地存储里，写完后可以直接点击**导出 `.md` 文件**，放到沙盒服务器项目的 `src/content/blog/` 目录下重新构建即可上线——既没有后台暴露风险，也不依赖任何第三方数据库服务。"}, {"slug": "orbital-mechanics-and-fragile-worlds", "title": "沙漏双星的潮汐与微型宇宙的物理浪漫", "description": "当整个太阳系只有几公里直径时，天体物理与手工细节是如何共同营造真实感的。", "pubDate": "2026-11-16", "category": "星际拓荒", "planet": "Hourglass Twins", "frequency": "Quantum Fluctuations", "coverImage": "img4.jpg", "featured": false, "coordinates": "HT-09 · 11:03", "connections": ["astro-static-observatory-on-sandbox", "nomai-architecture-and-knowledge-locks"], "body": "在大多数太空题材作品里，星球只是贴着贴图的背景球体，真正能降落的不过是一块平面地图。而在《星际拓荒》中，整个太阳系都是**实时牛顿力学模拟**出来的微缩世界。\n\n## 每一颗星球都有自己的“时间表”\n\n沙漏双星（Hourglass Twins）是最直观的例子：随着 22 分钟推进，炽热双星表面的沙尘化作一条金色沙柱倾泻到灰烬双星上。\n\n- 循环初段，你可以轻松深入炽热双星错综复杂的地下洞穴与高能实验室；\n- 循环中段，灰烬双星地表逐渐露出被黄沙掩埋的跃迁塔；\n- 循环末段，流沙将地下通道完全封死，逼着你用另一种路线思考时间窗。\n\n这种“时间即地形”的设定，让探索不再是静态的扫图，而像是在读一块精密运转的机械表。\n\n## 给网页加上一点点轨道感\n\n在首页的**太阳系星图（Solar System Orrery）**里，我也用纯矢量轨道做了一个小小的致敬：六颗星球以各自不同的公转周期围绕恒星缓缓旋转。你可以随时点击其中任意一颗星球，查看它的观测简报，或者直接跳转到对应的文章分类。\n\n它很安静，不会抢走阅读时的注意力，但每当你回到首页，都能感受到这个小站仍在自己的轨道上运行。"}, {"slug": "notes-from-the-quantum-moon", "title": "来自第六位置的深夜备忘录", "description": "关于为什么每个写代码和画画的人，都应该在互联网上保留一块属于自己的篝火。", "pubDate": "2026-11-05", "category": "随笔手记", "planet": "Quantum Moon", "frequency": "Quantum Fluctuations", "coverImage": null, "featured": false, "coordinates": "QM-06 · 21:48", "connections": ["twenty-two-minutes-at-the-campfire"], "body": "在量子卫星（Quantum Moon）的第六位置上，周围既没有太阳系的喧嚣，也没有倒计时的轰鸣，只有远方无法抵达的宇宙之眼在云层尽头静静闪烁。\n\n在这个信息流速度越来越快的年代，社交媒体上的文字往往像超新星爆发前的余晖——发出去几个小时后就被算法冲刷殆尽，连自己都很难再翻找回来。\n\n> 拥有一个个人网站的意义，就是为自己的注意力建一座不会轻易坍塌的观测站。\n\n在这里，不需要迎合热点，也不用担心字数太长没人看。你可以认真整理一篇关于游戏叙事的长文，可以记录一次沙盒服务器折腾踩坑，也可以只是在深夜写下几句关于星空与生活的碎片。\n\n希望每一个路过这团篝火的人，都能在这里歇一歇，烤一块虚拟的棉花糖，再继续踏上自己的旅程。\n\n*—— SakuraiHanabi*"}];
+/* ---------- 文章数据（来自 src/content/blog/*.md，原样） ---------- */
+var POSTS=[{"slug": "twenty-two-minutes-at-the-campfire", "title": "木炉星篝火旁的 22 分钟", "description": "为什么《星际拓荒》能用没有任务清单的 22 分钟循环，成为最令人难忘的宇宙诗篇。", "pubDate": "2026-12-10", "category": "星际拓荒", "planet": "Timber Hearth", "frequency": "Outer Wilds Ventures", "coverImage": "assets/images/img1.jpg", "featured": true, "coordinates": "TH-01 · 00:00", "connections": ["nomai-architecture-and-knowledge-locks", "notes-from-the-quantum-moon"], "body": "第一次在木炉星的松林里醒来时，头顶是转动着巨型气旋的深巨星，身旁是噼啪作响的营火与一块烤得微焦的棉花糖。**《星际拓荒》（Outer Wilds）** 从一开始就没有在屏幕角落塞满“主线任务 0/12”或等级数值，它只给了你一台信号镜、一艘木质飞船，以及一句朴素的告别：\n\n> “宇宙很大，去看看外面吧，但别忘了在太阳落下前回来烤棉花糖。”\n\n## 没有经验值，只有“知道”的重量\n\n绝大多数开放世界游戏依赖数值成长驱动探索——更好的装备、更高的攻击力、解锁新技能树。而《星际拓荒》把**“知识”本身做成了唯一的钥匙**。\n\n从第一次进入循环到最终抵达宇宙之眼，主角身上没有任何一项属性数值发生变化。改变的只有你对这个小小太阳系运转规律的理解：\n\n- 你知道沙漏双星的流沙何时会淹没太阳城；\n- 你知道如何顺着逆时针旋风潜入深巨星核心；\n- 你知道面对量子碎石时，只需按下一张照片，就能把不确定性锚定在眼前。\n\n这种设计让每一次重新醒来都不再是“重复刷图”，而是一次带着全新假设出发的田野观测。\n\n## 飞船日志：把碎片拼成星图\n\n游戏里最令我着迷的系统，是船舱角落那块亮着微光的**飞船日志（Ship Log）**。每当你阅读一段挪麦人留下的墙面铭文，屏幕一角就会轻轻响起提示音，节点与连线自动延伸。\n\n我搭建这个个人网站的初衷也与它相似：博客不该只是按时间倒序堆砌的流水账，它也可以是一张可以随时连接、回溯、重组的**思考星图**。写下的每一篇随笔、每一个工程笔记，都是在不同星球之间留下的观测坐标。\n\n## 接受结束，才能真正开始\n\n22 分钟很短，短到你常常刚看清悬空城的壁画，远处就传来了《End Times》那段标志性的合成器旋律。夕阳膨胀成幽蓝的超新星，把所有未读完的碑文吞没。\n\n但当你一次次在营火边听着宇航员们的班卓琴、口琴与长笛合奏时，你会突然明白：正因为万物终将迎来热寂，当下这一刻的好奇、记录与相聚，才显得格外珍贵。"}, {"slug": "nomai-architecture-and-knowledge-locks", "title": "挪麦人的螺旋建筑与“知识锁”设计", "description": "从碎空星的悬空城出发，聊一聊信息可视化、空间引导与非线性叙事的克制美学。", "pubDate": "2026-12-04", "category": "空间设计", "planet": "Brittle Hollow", "frequency": "Nomai Architecture", "coverImage": "assets/images/img2.jpg", "featured": true, "coordinates": "BH-04 · 08:42", "connections": ["twenty-two-minutes-at-the-campfire", "orbital-mechanics-and-fragile-worlds"], "body": "如果说木炉星代表温暖与直觉，那么**碎空星（Brittle Hollow）**则完全属于挪麦人（Nomai）的理性与浪漫。整颗星球像一颗被内部黑洞缓慢吞噬的空心晶洞，而悬浮在穹顶之下的**悬空城（Hanging City）**，可能是游戏史上最巧妙的空间叙事课之一。\n\n## 建筑本身就是导览手册\n\n走在碎空星的砂岩长廊里，你几乎看不到现代 UI 式的箭头指引。设计师用几何结构替代了提示文字：\n\n1. **蓝色发光条与螺旋阶梯**：所有重要通道都顺着重力水晶与弧形拱廊自然延伸，视线顺着线条就能找到下一层入口；\n2. **文字的颜色与分支结构**：挪麦墙面对话会用不同颜色区分说话者，就像一棵长在墙上的对话树，让几千年前的科学讨论变得触手可及；\n3. **白洞站的温柔容错**：就算不小心跌入碎空星中心的黑洞，你也不会立刻死亡，而是被传送到星系边缘的白洞站——在那里，你刚好能学会如何利用跃迁塔返回。\n\n## 把这种克制带回网页设计\n\n做个人网站时，人很容易陷入“功能越多越好”的冲动：侧边栏塞满统计数字、卡片周围套满彩色胶囊标签、顶部导航栏摆满按钮。\n\n> 真正好的空间，是让访客一眼知道往哪里走，同时把呼吸感留给文字本身。\n\n在这座个人观测站里，我刻意去掉了所有无意义的装饰角标与花哨弹窗，只留下：\n\n- 清晰的版式层次与足够的留白；\n- 按时间、星球、频段三种角度浏览的轻量化过滤；\n- 把阅读进度与章节目录安静地放在视线边缘，不打扰思考。"}, {"slug": "astro-static-observatory-on-sandbox", "title": "用 Astro 在沙盒服务器上搭建零数据库博客", "description": "为什么个人博客不需要庞大的后端数据库，以及如何用 Astro Content Collections 构建极速静态站点。", "pubDate": "2026-11-28", "category": "前端工程", "planet": "Giant's Deep", "frequency": "Hearthian Craft", "coverImage": "assets/images/img3.jpg", "featured": true, "coordinates": "GD-02 · 14:15", "connections": ["nomai-architecture-and-knowledge-locks", "orbital-mechanics-and-fragile-worlds"], "body": "很多人刚开始想搭个人博客时，第一反应往往是：是不是要先买一台高配服务器、装 MySQL、写后台管理系统？其实对绝大多数个人写作者来说，**纯静态 + 本地 Markdown** 才是最轻盈、最长寿的解法。\n\n## 为什么选择 Astro\n\nAstro 的核心哲学叫 **Islands Architecture（群岛架构）**——默认将整站渲染为零 JavaScript 开销的纯静态 HTML，只在真正需要交互的局部区域（比如太阳系星图、信号频段筛选、Markdown 写作台）按需水合 React 组件。\n\n这对部署在个人沙盒服务器上的网站非常友好：\n\n- **零数据库运维**：所有文章就是 `src/content/blog/*.md`，Git 仓库本身就是你的版本历史与备份；\n- **构建产物极小**：运行 `npm run build` 后生成纯静态 `dist/` 目录，用 Nginx、Caddy 或任意静态托管即可跑满带宽；\n- **强类型内容校验**：借助 `src/content.config.ts` 里的 Zod Schema，每篇文章的日期、所属星球、频段分类都会在构建时自动校验。\n\n## 写作工作流：本地预览 + 一键导出\n\n为了兼顾“静态文件易维护”和“随时随地想写几句”的便利，这个网站内置了一个纯前端的 **Markdown 写作台（`/write`）**：\n\n```markdown\n---\ntitle: \"新观测笔记\"\ncategory: \"随笔手记\"\nplanet: \"Timber Hearth\"\n---\n```\n\n草稿会实时保存在浏览器的本地存储里，写完后可以直接点击**导出 `.md` 文件**，放到沙盒服务器项目的 `src/content/blog/` 目录下重新构建即可上线——既没有后台暴露风险，也不依赖任何第三方数据库服务。"}, {"slug": "orbital-mechanics-and-fragile-worlds", "title": "沙漏双星的潮汐与微型宇宙的物理浪漫", "description": "当整个太阳系只有几公里直径时，天体物理与手工细节是如何共同营造真实感的。", "pubDate": "2026-11-16", "category": "星际拓荒", "planet": "Hourglass Twins", "frequency": "Quantum Fluctuations", "coverImage": "assets/images/img4.jpg", "featured": false, "coordinates": "HT-09 · 11:03", "connections": ["astro-static-observatory-on-sandbox", "nomai-architecture-and-knowledge-locks"], "body": "在大多数太空题材作品里，星球只是贴着贴图的背景球体，真正能降落的不过是一块平面地图。而在《星际拓荒》中，整个太阳系都是**实时牛顿力学模拟**出来的微缩世界。\n\n## 每一颗星球都有自己的“时间表”\n\n沙漏双星（Hourglass Twins）是最直观的例子：随着 22 分钟推进，炽热双星表面的沙尘化作一条金色沙柱倾泻到灰烬双星上。\n\n- 循环初段，你可以轻松深入炽热双星错综复杂的地下洞穴与高能实验室；\n- 循环中段，灰烬双星地表逐渐露出被黄沙掩埋的跃迁塔；\n- 循环末段，流沙将地下通道完全封死，逼着你用另一种路线思考时间窗。\n\n这种“时间即地形”的设定，让探索不再是静态的扫图，而像是在读一块精密运转的机械表。\n\n## 给网页加上一点点轨道感\n\n在首页的**太阳系星图（Solar System Orrery）**里，我也用纯矢量轨道做了一个小小的致敬：六颗星球以各自不同的公转周期围绕恒星缓缓旋转。你可以随时点击其中任意一颗星球，查看它的观测简报，或者直接跳转到对应的文章分类。\n\n它很安静，不会抢走阅读时的注意力，但每当你回到首页，都能感受到这个小站仍在自己的轨道上运行。"}, {"slug": "notes-from-the-quantum-moon", "title": "来自第六位置的深夜备忘录", "description": "关于为什么每个写代码和画画的人，都应该在互联网上保留一块属于自己的篝火。", "pubDate": "2026-11-05", "category": "随笔手记", "planet": "Quantum Moon", "frequency": "Quantum Fluctuations", "coverImage": null, "featured": false, "coordinates": "QM-06 · 21:48", "connections": ["twenty-two-minutes-at-the-campfire"], "body": "在量子卫星（Quantum Moon）的第六位置上，周围既没有太阳系的喧嚣，也没有倒计时的轰鸣，只有远方无法抵达的宇宙之眼在云层尽头静静闪烁。\n\n在这个信息流速度越来越快的年代，社交媒体上的文字往往像超新星爆发前的余晖——发出去几个小时后就被算法冲刷殆尽，连自己都很难再翻找回来。\n\n> 拥有一个个人网站的意义，就是为自己的注意力建一座不会轻易坍塌的观测站。\n\n在这里，不需要迎合热点，也不用担心字数太长没人看。你可以认真整理一篇关于游戏叙事的长文，可以记录一次沙盒服务器折腾踩坑，也可以只是在深夜写下几句关于星空与生活的碎片。\n\n希望每一个路过这团篝火的人，都能在这里歇一歇，烤一块虚拟的棉花糖，再继续踏上自己的旅程。\n\n*—— SakuraiHanabi*"}];
 var CATEGORIES=["全部","星际拓荒","空间设计","前端工程","随笔手记"];
 var CATEGORY_COLORS={"星际拓荒":"#C25224","空间设计":"#7C5FA6","前端工程":"#2E7D75","随笔手记":"#666A73"};
 var PLANET_CLUSTERS={"Timber Hearth":{x:20,y:40},"Hourglass Twins":{x:52,y:16},"Brittle Hollow":{x:80,y:38},"Giant's Deep":{x:23,y:80},"Dark Bramble":{x:81,y:78},"Quantum Moon":{x:64,y:76}};
 
-/* session-only state (nothing is persisted) */
+/* 仅当前会话的状态（不保存） */
 var state={
   theme:"dark",
-  drafts:[],            /* writing-desk drafts, this session only */
+  drafts:[],            /* 写作台草稿，仅当前会话 */
   liked:{}, bookmarked:{},
   blogCategory:"全部", blogQuery:"",
   shipCategory:"全部", shipSelected:POSTS.length?POSTS[0].slug:"",
   write:{title:"",description:"",category:"随笔手记",content:"",errors:{},status:null}
 };
 
-/* ---------- helpers ---------- */
+/* ---------- 工具函数 ---------- */
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function estimateReadingMinutes(markdown){
   var stripped=String(markdown||"").replace(/```[\s\S]*?```/g," ").replace(/`[^`]*`/g," ").replace(/[#>*_\-\[\]()!]/g," ");
@@ -737,7 +732,7 @@ function allPosts(){
 }
 function findPost(slug){for(var i=0;i<POSTS.length;i++)if(POSTS[i].slug===slug)return POSTS[i];return null;}
 
-/* ---------- tiny markdown renderer ---------- */
+/* ---------- 轻量 Markdown 渲染 ---------- */
 function inlineMd(text){
   var codes=[];
   var s=esc(text);
@@ -817,7 +812,7 @@ function extractHeadings(md){
   });
   return out;
 }
-/* ---------- views ---------- */
+/* ---------- 页面视图 ---------- */
 var app=document.getElementById("app");
 function navIcon(paths){
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+"</svg>";
@@ -860,10 +855,10 @@ function viewHome(){
   }).join("");
   app.innerHTML=
   '<section class="hero-full" aria-label="SakuraiHanabi 个人站首屏">'+
-    '<img class="hero-bg pixelated" src="img5.jpg" alt="SakuraiHanabi 的 Hi-Bit 阁楼观测窗与远处山谷篝火">'+
+    '<img class="hero-bg pixelated" src="assets/images/img5.jpg" alt="SakuraiHanabi 的 Hi-Bit 阁楼观测窗与远处山谷篝火">'+
     '<div class="hero-shade" aria-hidden="true"></div>'+
     '<div class="wrap hero-in">'+
-      '<div class="identity"><div class="avatar hibit-frame"><img src="img6.jpg" alt="SakuraiHanabi Hi-Bit 像素头像" class="pixelated"></div>'+
+      '<div class="identity"><div class="avatar hibit-frame"><img src="assets/images/img6.jpg" alt="SakuraiHanabi Hi-Bit 像素头像" class="pixelated"></div>'+
       '<div><div class="identity-name">SakuraiHanabi</div><div class="identity-sub">独立开发者 · 极简博客与像素笔记</div></div></div>'+
       '<h1><span class="hero-line">写代码、做设计，</span><span class="hero-line">在安静处保留一份</span><span class="hero-line"><span class="hero-accent">探索的余温</span></span></h1>'+
       '<p class="hero-desc">这里用 Astro 与本地 Markdown 搭建，用来存放前端工程笔记、空间设计与日常随想；在纸墨留白之外，缀以温和的 Hi-Bit 像素质感与一点对《星际拓荒》的致敬。</p>'+
@@ -1091,7 +1086,7 @@ function viewShipLog(){
 function viewAbout(){
   document.title="关于 · SakuraiHanabi";
   app.innerHTML='<section class="wrap about">'+
-    '<header class="about-head"><div class="about-avatar hibit-frame"><img src="img7.jpg" alt="SakuraiHanabi Hi-Bit 像素头像" class="pixelated"></div>'+
+    '<header class="about-head"><div class="about-avatar hibit-frame"><img src="assets/images/img7.jpg" alt="SakuraiHanabi Hi-Bit 像素头像" class="pixelated"></div>'+
     '<div><p class="eyebrow">关于站长</p><h1>SakuraiHanabi</h1>'+
     '<p class="bio">独立开发者与极简主义爱好者。喜欢用干净的代码和纯静态文档，保存对宇宙、游戏设计与技术折腾的思考。</p></div></header>'+
     '<div class="about-blocks">'+
@@ -1172,7 +1167,7 @@ function previewHtml(md){
   return '<div class="hearth-prose">'+renderMarkdown(md)+"</div>";
 }
 
-/* ---------- RSS (generated download, same content as rss.xml.ts) ---------- */
+/* ---------- RSS（生成下载，内容与 rss.xml.ts 相同） ---------- */
 function downloadRss(e){
   if(e)e.preventDefault();
   var items=POSTS.map(function(p){
@@ -1183,7 +1178,7 @@ function downloadRss(e){
   openDownloadModal("RSS 订阅文件","rss.xml",xml);
 }
 
-/* ---------- theme toggle (session only) ---------- */
+/* ---------- 主题切换（仅当前会话） ---------- */
 var themeBtn=document.getElementById("theme-btn");
 function renderThemeBtn(){
   var dark=state.theme==="dark";
@@ -1195,8 +1190,8 @@ function toggleTheme(){
   var root=document.documentElement;
   var reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(!reduceMotion){
-    /* arm the color transitions first and commit them with a reflow,
-       then flip the palette so the browser animates between the two */
+    /* 先装好颜色过渡，再用一次重排提交，
+       再切换配色，让浏览器在两者之间做动画 */
     root.classList.add("theme-anim");
     void root.offsetWidth;
     if(themeAnimTimer!==null)window.clearTimeout(themeAnimTimer);
@@ -1212,17 +1207,13 @@ function toggleTheme(){
 document.documentElement.classList.toggle("dark",state.theme==="dark");
 renderThemeBtn();
 
-/* ---------- campfire audio ----------
-   Plays the uploaded MP3 (campfire.mp3), looping.
-   The bytes are loaded with fetch() and played from a blob URL,
-   not via new Audio(url): native media loading bypasses the
-   preview's asset channel (the same reason the pixel font above
-   is fetched), so direct playback failed there with the button
-   falling back to "音效不可用". fetch() resolves the local asset
-   on both desktop preview and mobile, and the blob also sidesteps
-   any served content-type / range-request quirks. The 13 MB file
-   stays off the wire until the visitor presses the button, and
-   the blob is cached so later toggles start instantly. */
+/* ---------- 篝火音乐 ----------
+   播放上传的 MP3（assets/audio/campfire.mp3），循环播放。
+   用 fetch() 取字节、再用 blob 地址播放，不用 new Audio(链接)：
+   原生媒体加载会绕过预览的资源通道（像素字体同理），直接播
+   放会失败、按钮回落到“音效不可用”。fetch() 在桌面预览和手机
+   上都能解析本地资源，blob 也避开了内容类型/分段请求的问题。
+   13MB 文件在访客点按钮前不下载，blob 会缓存，后面切换立刻响。 */
 var campfireBtn=document.getElementById("campfire-btn");
 var campfireAudio=new Audio();
 campfireAudio.loop=true;
@@ -1257,7 +1248,7 @@ function loadCampfireThenPlay(){
   campfireLoading=true;renderCampfireBtn();
   if(campfireFetching)return;
   campfireFetching=true;
-  fetch("campfire.mp3")
+  fetch("assets/audio/campfire.mp3")
     .then(function(r){ if(!r.ok) throw new Error("audio "+r.status); return r.blob(); })
     .then(function(blob){
       campfireFetching=false;
@@ -1273,7 +1264,7 @@ function loadCampfireThenPlay(){
       campfireFetching=false;
       campfireLoading=false;
       if(!campfireWanted){renderCampfireBtn();return;}
-      campfireAudio.src="campfire.mp3";
+      campfireAudio.src="assets/audio/campfire.mp3";
       playCampfire();
     });
 }
@@ -1297,7 +1288,7 @@ function toggleCampfire(){
 }
 renderCampfireBtn();
 
-/* ---------- mobile menu ---------- */
+/* ---------- 手机菜单 ---------- */
 var menuBtn=document.getElementById("menu-btn");
 var drawer=document.getElementById("mobile-drawer");
 function toggleMenu(){
@@ -1309,12 +1300,10 @@ function closeDrawer(){
   menuBtn.setAttribute("aria-expanded","false");
 }
 
-/* ---------- central interaction layer ----------
-   Every click is resolved here, in the capture phase, instead of
-   per-element onclick handlers: navigation renders directly rather
-   than waiting only for hashchange, and if a transparent layer in
-   the preview shell covers the page, the intended control is found
-   underneath the covering element. */
+/* ---------- 中央交互层 ----------
+   所有点击都在这里、在捕获阶段统一处理，不用每个元素单独绑
+   onclick：导航直接渲染，不只等 hashchange；如果预览外壳有
+   一层透明层盖住页面，也能在盖住的元素下面找到真正要点的控件。 */
 var lastRoutedHash=null;
 var exportState={filename:"",content:"",url:null};
 function closeModal(){
@@ -1585,7 +1574,7 @@ document.addEventListener("keydown",function(e){
   if(e.key==="Escape")closeModal();
 });
 
-/* ---------- router ---------- */
+/* ---------- 路由 ---------- */
 function route(forceHash){
   var hash=forceHash||window.location.hash||"#/";
   if(hash!=="#/"&&hash.indexOf("#/")!==0){
