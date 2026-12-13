@@ -5,7 +5,7 @@ pubDate: 2026-11-16
 category: "星际拓荒"
 planet: "Hourglass Twins"
 frequency: "Quantum Fluctuations"
-coverImage: "/src/assets/images/cover_brittle_hollow_1797130639659.jpg"
+coverImage: "/src/assets/images/cover_brittle_hollow_1797130639659.webp"
 featured: false
 coordinates: "HT-09 · 11:03"
 connections:
