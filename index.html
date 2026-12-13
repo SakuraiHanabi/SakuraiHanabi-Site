@@ -7,6 +7,8 @@
 <link rel="icon" href="data:," />
 <title>SakuraiHanabi · 个人博客</title>
 <meta name="description" content="SakuraiHanabi 的极简个人博客 —— 基于 Astro 与 Markdown，融合 Hi-Bit 像素美学与探索随笔。" />
+<link rel="preload" href="assets/fonts/font.woff2" as="font" type="font/woff2" />
+<!-- 字体预加载：不加 crossorigin，因为下面 FontFace 脚本是用普通 fetch() 取字体；预加载不带 crossorigin 才能和那次 fetch 复用同一份缓存，避免重复下载。 -->
 <script>
 /* 用 fetch + FontFace 从字节流加载 Fusion Pixel 字体，
    不用 CSS @font-face 的链接：桌面网页预览会把 CSS 里的资源链接
@@ -402,6 +404,19 @@ html.dark .cat-btn{border-color:rgba(255,255,255,.16)}
 .toc li.sub{padding-left:.75rem}
 .toc button{text-align:left;color:var(--secondary);line-height:1.4;padding:.25rem 0;min-height:2rem}
 .toc button:hover{color:var(--accent)}
+/* 移动端文章目录：桌面端用右侧边栏目录（.toc-card），窄屏时边栏目录会沉到文章末尾，
+   所以在正文顶部另放一个可折叠的目录；用原生 <details> 实现折叠，不用额外 JS，
+   样式沿用卡片和目录的配色，浅色/夜间模式都通用。 */
+.toc-mobile{display:none}
+@media(max-width:1023px){
+  .toc-mobile{display:block;background:var(--card);padding:.5rem 1.125rem 1rem;margin-bottom:2rem}
+  .toc-mobile summary{cursor:pointer;font-size:.75rem;font-weight:500;color:var(--heading);min-height:2.75rem;display:flex;align-items:center;list-style:none}
+  .toc-mobile summary::-webkit-details-marker{display:none}
+  .toc-mobile summary::after{content:"+";margin-left:auto;color:var(--muted);font-size:1rem}
+  .toc-mobile[open] summary::after{content:"−"}
+  .toc-mobile nav{margin-top:.25rem}
+  .toc-card{display:none}
+}
 .info-dl{margin:0;display:flex;flex-direction:column;gap:.5rem;font-size:.75rem;color:var(--secondary)}
 .info-dl .row{display:flex;justify-content:space-between;gap:.5rem}
 .info-dl dd{margin:0;color:var(--ink)}
@@ -855,10 +870,10 @@ function viewHome(){
   }).join("");
   app.innerHTML=
   '<section class="hero-full" aria-label="SakuraiHanabi 个人站首屏">'+
-    '<img class="hero-bg pixelated" src="assets/images/img5.jpg" alt="SakuraiHanabi 的 Hi-Bit 阁楼观测窗与远处山谷篝火">'+
+    '<img class="hero-bg pixelated" src="assets/images/img5.jpg" fetchpriority="high" decoding="async" alt="SakuraiHanabi 的 Hi-Bit 阁楼观测窗与远处山谷篝火">'+
     '<div class="hero-shade" aria-hidden="true"></div>'+
     '<div class="wrap hero-in">'+
-      '<div class="identity"><div class="avatar hibit-frame"><img src="assets/images/img6.jpg" alt="SakuraiHanabi Hi-Bit 像素头像" class="pixelated"></div>'+
+      '<div class="identity"><div class="avatar hibit-frame"><img src="assets/images/img6.jpg" loading="lazy" decoding="async" alt="SakuraiHanabi Hi-Bit 像素头像" class="pixelated"></div>'+
       '<div><div class="identity-name">SakuraiHanabi</div><div class="identity-sub">独立开发者 · 极简博客与像素笔记</div></div></div>'+
       '<h1><span class="hero-line">写代码、做设计，</span><span class="hero-line">在安静处保留一份</span><span class="hero-line"><span class="hero-accent">探索的余温</span></span></h1>'+
       '<p class="hero-desc">这里用 Astro 与本地 Markdown 搭建，用来存放前端工程笔记、空间设计与日常随想；在纸墨留白之外，缀以温和的 Hi-Bit 像素质感与一点对《星际拓荒》的致敬。</p>'+
@@ -906,7 +921,7 @@ function blogListHtml(){
       var title=isLocal
         ?'<button type="button" data-action="preview-draft" data-slug="'+esc(post.slug)+'">'+esc(post.title)+"</button>"
         :'<a href="#/blog/'+esc(post.slug)+'">'+esc(post.title)+"</a>";
-      var thumb=post.coverImage?'<div class="thumb hibit-card"><img src="'+esc(post.coverImage)+'" alt="'+esc(post.title)+'"></div>':"";
+      var thumb=post.coverImage?'<div class="thumb hibit-card"><img src="'+esc(post.coverImage)+'" loading="lazy" decoding="async" alt="'+esc(post.title)+'"></div>':"";
       var action=isLocal
         ?'<button type="button" class="hibit-btn btn-ghost" data-action="preview-draft" data-slug="'+esc(post.slug)+'"><span>预览草稿</span><span aria-hidden="true">↗</span></button>'
         :'<a class="read-link" href="#/blog/'+esc(post.slug)+'" aria-label="阅读 '+esc(post.title)+'"><span>阅读</span><span aria-hidden="true">↗</span></a>';
@@ -959,10 +974,16 @@ function viewArticle(slug){
   var prev=POSTS[idx+1]||null, next=POSTS[idx-1]||null;
   document.title=post.title+" · SakuraiHanabi";
   var headings=extractHeadings(post.body);
-  var toc=headings.length?'<div class="side-card hibit-card"><div class="side-title">章节目录</div><nav aria-label="文章大纲"><ul class="toc">'+
-    headings.map(function(h){return '<li'+(h.depth===3?' class="sub"':"")+'><button type="button" data-toc="'+esc(h.id)+'">'+esc(h.text)+"</button></li>";}).join("")+
+  var tocItems=headings.map(function(h){return '<li'+(h.depth===3?' class="sub"':"")+'><button type="button" data-toc="'+esc(h.id)+'">'+esc(h.text)+"</button></li>";}).join("");
+  var toc=headings.length?'<div class="side-card toc-card hibit-card"><div class="side-title">章节目录</div><nav aria-label="文章大纲"><ul class="toc">'+
+    tocItems+
     "</ul></nav></div>":"";
-  var cover=post.coverImage?'<div class="cover hibit-frame"><img src="'+esc(post.coverImage)+'" alt="'+esc(post.title)+'"></div>':"";
+  /* 移动端目录：和侧边目录用同一份标题列表，窄屏时显示在正文顶部、可折叠；
+     桌面端由 CSS 藏起来，只用右侧边栏目录。 */
+  var tocMobile=headings.length?'<details class="toc-mobile hibit-card"><summary>章节目录</summary><nav aria-label="文章大纲"><ul class="toc">'+
+    tocItems+
+    "</ul></nav></details>":"";
+  var cover=post.coverImage?'<div class="cover hibit-frame"><img src="'+esc(post.coverImage)+'" loading="lazy" decoding="async" alt="'+esc(post.title)+'"></div>':"";
   var liked=!!state.liked[slug], bookmarked=!!state.bookmarked[slug];
   app.innerHTML='<article class="wrap article">'+
     '<div class="article-head"><a class="back-link" href="#/blog">← 返回全部文章</a>'+
@@ -971,6 +992,7 @@ function viewArticle(slug){
     '<p class="article-lede">'+esc(post.description)+"</p></div>"+
     cover+
     '<div class="article-grid"><div class="article-body-col">'+
+      tocMobile+
       '<div class="hearth-prose">'+renderMarkdown(post.body)+"</div>"+
       '<div class="reader-bar">'+
         '<button type="button" class="hibit-btn reader-btn'+(liked?" liked":"")+'" id="like-btn" data-action="like" aria-pressed="'+liked+'">'+ICONS.campfire16+"<span>"+(liked?"已喜欢":"喜欢这篇")+"</span></button>"+
@@ -1086,7 +1108,7 @@ function viewShipLog(){
 function viewAbout(){
   document.title="关于 · SakuraiHanabi";
   app.innerHTML='<section class="wrap about">'+
-    '<header class="about-head"><div class="about-avatar hibit-frame"><img src="assets/images/img7.jpg" alt="SakuraiHanabi Hi-Bit 像素头像" class="pixelated"></div>'+
+    '<header class="about-head"><div class="about-avatar hibit-frame"><img src="assets/images/img7.jpg" loading="lazy" decoding="async" alt="SakuraiHanabi Hi-Bit 像素头像" class="pixelated"></div>'+
     '<div><p class="eyebrow">关于站长</p><h1>SakuraiHanabi</h1>'+
     '<p class="bio">独立开发者与极简主义爱好者。喜欢用干净的代码和纯静态文档，保存对宇宙、游戏设计与技术折腾的思考。</p></div></header>'+
     '<div class="about-blocks">'+
