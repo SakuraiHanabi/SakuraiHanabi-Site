@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { PixelBookmarkIcon, PixelCampfireIcon, PixelLinkIcon } from './HiBitSprites';
-import { getTurnstileToken } from '../utils/turnstile';
 
 interface ArticleReaderToolsProps {
   slug: string;
@@ -85,7 +84,8 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
     }
   };
 
-  // 点赞：先拿 Turnstile 隐形验证 token，再调后端 /api/like
+  // 点赞：直接调后端 /api/like，不走 Turnstile 验证
+  // （国内访客常连不上 challenges.cloudflare.com，第一次点赞就卡在“验证中…”）
   // 后端按 IP 24 小时去重，所以点赞是单向的：点过就不能再点，也没有取消点赞接口
   // 已经点过的访客再点，只提示一下，不重复发请求
   const toggleLike = async () => {
@@ -100,12 +100,10 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
     setLikeError('');
     playLikeAnim('pop', 400);
     try {
-      // 隐形验证：正常访客不弹框，拿不到 token 就当这次点赞失败
-      const turnstileToken = await getTurnstileToken('like');
       const res = await fetch('/api/like', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ post_id: slug, turnstile_token: turnstileToken }),
+        body: JSON.stringify({ post_id: slug }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
@@ -173,7 +171,7 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
         >
           <PixelCampfireIcon className={`like-flame w-4 h-4 shrink-0 ${liked ? '' : 'opacity-75'}`} />
           <span>
-            {likeBusy ? '验证中…' : liked ? '已喜欢' : '喜欢这篇'}
+            {likeBusy ? '点赞中…' : liked ? '已喜欢' : '喜欢这篇'}
             {likeCount !== null ? (
               <>
                 {' · '}
