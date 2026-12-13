@@ -1,0 +1,39 @@
+# 页面与静态资源缓存规则（Cloudflare Pages _headers）
+# 说明：_headers 只作用于静态资源，不作用于 Pages Functions，
+# 所以 /api/*、/rss.xml 的响应头仍由后端代码自己定，这里不给它们加长缓存。
+# 多条规则匹配同一路径时都会生效，同名头会用逗号拼接；
+# 要给窄路径不同的值，必须把窄规则放在宽规则后面，先用「! Cache-Control」拆掉再重设。
+
+# 页面（首页、文章、脉络、关于等）：浏览器和边缘节点都缓存 1 小时，
+# 部署新版后最迟 1 小时能看到新版；Cloudflare 部署时也会自动清缓存。
+/*
+  Cache-Control: public, max-age=3600, s-maxage=3600, must-revalidate
+
+# 构建产物（JS、CSS）：文件名自带哈希，改了会换新文件名，放心缓存 1 年。
+/_astro/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# 字体、图片、音乐、图标：文件名基本不变，缓存 1 年（不用 immutable，换文件同名时能更新）。
+/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000
+/src/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000
+/audio/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000
+/favicon.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000
+
+# 统计页（仅站长看，带口令）：不缓存，每次都重新请求。
+/stats.html
+  ! Cache-Control
+  Cache-Control: no-store
+
+# 动态接口：不缓存，每次都重新请求（_headers 本来也不作用于 Functions，这里是双保险）。
+/api/*
+  ! Cache-Control
+  Cache-Control: no-store
