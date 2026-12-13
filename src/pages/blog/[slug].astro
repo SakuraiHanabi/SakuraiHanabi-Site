@@ -5,7 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArticleReaderTools from '../../components/ArticleReaderTools';
 import CommentBoard from '../../components/CommentBoard';
 import { estimateReadingMinutes, formatIsoDate } from '../../utils/blog';
-import { findImage } from '../../utils/optimizedImages';
+import { findImage, optimizedSrc } from '../../utils/optimizedImages';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -28,12 +28,18 @@ const { Content, headings } = await render(post);
 const readingMinutes = estimateReadingMinutes(post.body ?? '');
 const slug = post.id.replace(/\.md$/, '');
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+// 分享封面图：用文章自己的 coverImage（构建时转好的 WebP 地址），没有封面时不传，布局里用默认图。
+const coverImage = post.data.coverImage
+  ? await optimizedSrc(post.data.coverImage, 'webp')
+  : undefined;
 ---
 
 <BaseLayout
   title={`${post.data.title} · SakuraiHanabi`}
   description={post.data.description}
   currentPath={`/blog/${slug}/`}
+  image={coverImage}
+  type="article"
 >
   <article class="max-w-5xl mx-auto px-4 sm:px-10 pt-12 pb-16">
     {/* Breadcrumb & Header */}
@@ -206,4 +212,114 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       </aside>
     </div>
   </article>
+
+  <script is:inline>
+    (function () {
+      // 文章访问量记数：打开文章时静默调一次 POST /api/view；
+      // 首次打开和用 ClientRouter 切到另一篇文章时各记一次，同一篇文章内不重复记；
+      // 后端按 IP 24 小时去重，重复上报也不会多算；
+      // 发完不管结果，失败不弹提示、不影响文章显示；页面上不显示阅读量数字。
+      function recordView() {
+        var match = window.location.pathname.match(/^\/blog\/([^/]+)\/?$/);
+        if (!match) return;
+        var slug = match[1];
+        if (document.documentElement.dataset.viewRecorded === slug) return;
+        document.documentElement.dataset.viewRecorded = slug;
+        try {
+          fetch('/api/view', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ post_id: slug }),
+            keepalive: true,
+          }).catch(function () { /* 静默失败，不打扰阅读 */ });
+        } catch (e) { /* 忽略 */ }
+      }
+      // 首次打开、切页进来时立即记一次
+      recordView();
+      // 全局只注册一次监听：之后用 ClientRouter 在文章之间切换时再记
+      if (!document.documentElement.dataset.viewBound) {
+        document.documentElement.dataset.viewBound = 'true';
+        document.addEventListener('astro:page-load', recordView);
+      }
+    })();
+  </script>
+  <script is:inline>
+    (function () {
+      // 图片点击放大：点文章封面图或正文里的图片，打开全屏浮层看大图；
+      // 再点一下图片或空白处、点右上角叉、按 Esc 都能关掉；
+      // 只针对文章页的封面（.hibit-frame）和正文（.hearth-prose）里的图片，
+      // 首页、列表页的缩略图不在文章页里，不会触发。
+      var lightbox = null;
+      var lightboxImg = null;
+      var lastFocus = null;
+
+      function getLightbox() {
+        // 切页时 Astro 会换掉整个 body，之前创建的浮层会被一起移除；
+        // 旧引用还在但已经不在页面里了，这时要重新创建一个
+        if (lightbox && !lightbox.isConnected) {
+          lightbox = null;
+          lightboxImg = null;
+        }
+        if (lightbox) return lightbox;
+        lightbox = document.createElement('div');
+        lightbox.id = 'img-lightbox';
+        lightbox.className = 'img-lightbox';
+        lightbox.setAttribute('role', 'dialog');
+        lightbox.setAttribute('aria-label', '图片放大查看');
+        lightbox.hidden = true;
+        lightbox.innerHTML =
+          '<img alt="" />' +
+          '<button type="button" class="img-lightbox-close" aria-label="关闭">✕</button>' +
+          '<div class="img-lightbox-hint">点一下任意处关闭 · 按 Esc 关闭</div>';
+        document.body.appendChild(lightbox);
+        lightboxImg = lightbox.querySelector('img');
+        return lightbox;
+      }
+
+      function openLightbox(img) {
+        var box = getLightbox();
+        // 用浏览器实际选中的那张图（WebP 优先），就是站内能拿到的最大尺寸
+        lightboxImg.src = img.currentSrc || img.src;
+        lightboxImg.alt = img.alt || '';
+        lastFocus = document.activeElement;
+        box.hidden = false;
+        document.body.style.overflow = 'hidden';
+        var closeBtn = box.querySelector('.img-lightbox-close');
+        if (closeBtn) closeBtn.focus();
+      }
+
+      function closeLightbox() {
+        if (!lightbox || lightbox.hidden) return;
+        lightbox.hidden = true;
+        document.body.style.overflow = '';
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+
+      // 全局只注册一次：用事件委托监听点击，切页后新文章的图片照样能点开，
+      // 不用每次切页重新绑定，也不会点一次弹两次
+      if (!document.documentElement.dataset.lightboxBound) {
+        document.documentElement.dataset.lightboxBound = 'true';
+        document.addEventListener('click', function (e) {
+          // 浮层已经开着时，点浮层里任何地方（图片、空白处、叉）都关掉
+          if (lightbox && !lightbox.hidden) {
+            closeLightbox();
+            return;
+          }
+          var target = e.target;
+          if (!target || !target.closest) return;
+          var img = target.closest('img');
+          if (!img) return;
+          // 只认封面图和正文图，其他地方的图片（比如头像）不放大
+          if (!img.closest('.hibit-frame') && !img.closest('.hearth-prose')) return;
+          e.preventDefault();
+          openLightbox(img);
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') closeLightbox();
+        });
+        // 浮层开着时切页，先关掉，别让它盖住新页面
+        document.addEventListener('astro:page-load', closeLightbox);
+      }
+    })();
+  </script>
 </BaseLayout>
