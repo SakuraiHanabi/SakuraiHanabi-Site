@@ -1,0 +1,622 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: 'Fusion Pixel';
+  src: url('/fonts/fusion-pixel-12px-proportional-zh_hans.ttf.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --font-display: 'Fusion Pixel', 'JetBrains Mono', ui-monospace, monospace;
+    --font-pixel: 'Fusion Pixel', 'JetBrains Mono', ui-monospace, monospace;
+    --font-sans: 'JetBrains Mono', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'Fusion Pixel', 'JetBrains Mono', ui-monospace, monospace;
+    --font-code: 'JetBrains Mono', 'Noto Sans SC', ui-monospace, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    font-synthesis: none;
+    text-wrap: balance;
+    letter-spacing: 0.01em;
+  }
+
+  body > header, body > footer, .hibit-btn, .font-mono, .font-pixel {
+    font-family: var(--font-pixel);
+    font-synthesis: none;
+  }
+
+  code, pre {
+    font-family: var(--font-code);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Hi-Bit Tactile Pixel Craft Utilities */
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.hibit-frame {
+  border: 1.5px solid rgba(74, 56, 38, 0.78);
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 rgba(74, 56, 38, 0.13);
+}
+
+.dark .hibit-frame {
+  border-color: rgba(242, 240, 235, 0.28);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65);
+}
+
+.hibit-card {
+  border: 1px solid rgba(74, 56, 38, 0.16);
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 rgba(74, 56, 38, 0.06);
+}
+
+.dark .hibit-card {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.hibit-btn {
+  border: 1.5px solid #2A2018;
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 rgba(74, 56, 38, 0.22);
+  transition: transform 120ms steps(2, end), box-shadow 120ms steps(2, end), background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.hibit-btn:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 rgba(194, 82, 36, 0.35);
+}
+
+.hibit-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 rgba(194, 82, 36, 0.35);
+}
+
+.dark .hibit-btn {
+  border-color: rgba(242, 240, 235, 0.36);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.65);
+}
+
+.dark .hibit-btn:hover {
+  box-shadow: 2px 2px 0 rgba(227, 126, 78, 0.35);
+}
+
+.hibit-divider {
+  height: 1px;
+  border: 0;
+  background-image: linear-gradient(to right, rgba(74, 56, 38, 0.22) 2px, transparent 2px);
+  background-size: 6px 1px;
+  background-repeat: repeat-x;
+}
+
+.dark .hibit-divider {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.18) 2px, transparent 2px);
+}
+
+/* Quiet Editorial Markdown Prose Styling */
+.hearth-prose {
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  line-height: 1.85;
+  max-width: 68ch;
+}
+
+.hearth-prose h2 {
+  font-family: var(--font-sans);
+  font-synthesis: auto;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-top: 2.5rem;
+  margin-bottom: 0.9rem;
+  scroll-margin-top: 5.5rem;
+}
+
+.hearth-prose h3,
+.hearth-prose h4 {
+  font-family: var(--font-sans);
+  font-synthesis: auto;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-top: 1.9rem;
+  margin-bottom: 0.65rem;
+  scroll-margin-top: 5.5rem;
+}
+
+.hearth-prose p {
+  margin-bottom: 1.3rem;
+}
+
+.hearth-prose ul, .hearth-prose ol {
+  margin: 1.1rem 0 1.4rem 1.4rem;
+}
+
+.hearth-prose ul {
+  list-style-type: disc;
+}
+
+.hearth-prose ol {
+  list-style-type: decimal;
+}
+
+.hearth-prose li {
+  margin-bottom: 0.45rem;
+}
+
+.hearth-prose a {
+  color: #B44A1F;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dark .hearth-prose a {
+  color: #E37E4E;
+}
+
+.hearth-prose blockquote {
+  margin: 1.75rem 0;
+  padding: 1.1rem 1.4rem;
+  border: 1px solid rgba(74, 56, 38, 0.14);
+  border-radius: 2px;
+  font-style: italic;
+}
+
+.dark .hearth-prose blockquote {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.hearth-prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.hearth-prose pre {
+  margin: 1.5rem 0;
+  padding: 1.15rem 1.35rem;
+  border-radius: 2px;
+  background-color: #16181E;
+  color: #E8E6E1;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.hearth-prose :not(pre) > code {
+  padding: 0.12rem 0.38rem;
+  border-radius: 0.25rem;
+  font-size: 0.88em;
+  background-color: rgba(74, 56, 38, 0.05);
+}
+
+.dark .hearth-prose :not(pre) > code {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.hearth-prose hr {
+  margin: 2.5rem 0;
+  border: 0;
+  border-top: 1px solid rgba(74, 56, 38, 0.1);
+}
+
+.dark .hearth-prose hr {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ========== 以下样式从线上版（单页版）搬回，与线上版保持一致 ========== */
+
+/* --- 翻转导航：每项是固定宽度的格子，板面层与内容层分离，板面翻下时文字保持正立 --- */
+.main-nav {
+  align-items: stretch;
+  align-self: stretch;
+}
+.nav-item {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  flex: 0 0 3.75rem;
+  width: 3.75rem;
+  height: 100%;
+  padding: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #2A2018;
+  border-radius: 0;
+}
+.dark .nav-item {
+  color: #F2F0EB;
+}
+/* 覆盖层：裁剪框把板面裁到格子内，折起的板面和翻转中途的透视超出部分不会漏到格子外面 */
+.nav-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.nav-board {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: #E66231;
+  transform-origin: 50% 0;
+  transform: perspective(360px) rotateX(90deg);
+  backface-visibility: hidden;
+  will-change: transform;
+  transition: transform 500ms cubic-bezier(0.25, 0.8, 0.35, 1);
+}
+/* 前景层：图标和文字叠在同一个居中格子里，始终保持正立，不缩放，也不跟着板面旋转 */
+.nav-content {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.nav-icon,
+.nav-label {
+  grid-area: 1 / 1;
+}
+.nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  opacity: 1;
+  transition: opacity 270ms ease 140ms;
+}
+.nav-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  display: block;
+}
+/* 橙色标签里的文字用常规无衬线字体，不用像素字体 */
+.nav-label {
+  white-space: nowrap;
+  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+/* 悬停、聚焦、当前页都落到同一状态：板面完全翻下，图标换成正立的白色文字。
+   文字在板面盖住格子中央后才淡入，收起时先走，图标随板面抬起回来。 */
+.nav-item:hover .nav-board,
+.nav-item:focus-visible .nav-board,
+.nav-item.active .nav-board,
+.nav-item:active .nav-board {
+  transform: perspective(360px) rotateX(0deg);
+}
+.nav-item:hover .nav-icon,
+.nav-item:focus-visible .nav-icon,
+.nav-item.active .nav-icon,
+.nav-item:active .nav-icon {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.nav-item:hover .nav-label,
+.nav-item:focus-visible .nav-label,
+.nav-item.active .nav-label,
+.nav-item:active .nav-label {
+  opacity: 1;
+  transition: opacity 320ms ease 180ms;
+}
+.nav-item:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+/* 移动端抽屉：同一套裁剪/板面/内容层，排成一排贴着页眉底边垂下的标签；
+   触屏没有悬停可换图标，所以图标+文字同时显示，当前页变白 */
+.mobile-drawer {
+  display: none;
+  padding: 0 1.5rem 1rem;
+}
+.mobile-drawer.open {
+  display: block;
+}
+@media (min-width: 768px) {
+  .mobile-drawer {
+    display: none !important;
+  }
+}
+.mobile-drawer .nav-item {
+  flex: 1 1 0;
+  min-height: 3.25rem;
+  justify-content: center;
+}
+.mobile-drawer .nav-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+.mobile-drawer .nav-icon {
+  width: 1.125rem;
+  opacity: 1;
+}
+.mobile-drawer .nav-icon svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.mobile-drawer .nav-label {
+  opacity: 1;
+  color: inherit;
+}
+.mobile-drawer .nav-item:hover .nav-board,
+.mobile-drawer .nav-item:focus-visible .nav-board,
+.mobile-drawer .nav-item.active .nav-board,
+.mobile-drawer .nav-item:active .nav-board {
+  transform: perspective(360px) rotateX(0deg);
+}
+.mobile-drawer .nav-item:hover,
+.mobile-drawer .nav-item.active,
+.mobile-drawer .nav-item:active {
+  color: #fff;
+}
+
+/* --- 主题切换渐变：.theme-anim 只在浅色/深色切换前后的约 1000ms 内存在，
+     只过渡颜色类属性——特意不含 transform/opacity，也不强制 transition-delay——
+     导航翻转层直接排除在外，所以切换中途的翻转仍保持自己的 500ms 板面时间和
+     图标/文字淡入延迟，不会被拉长到 1000ms 且延迟被清掉。 --- */
+html.theme-anim,
+html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label),
+html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::before,
+html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
+  transition-property: background-color, border-color, color, box-shadow, fill, stroke, outline-color, text-decoration-color, caret-color !important;
+  transition-duration: 1000ms !important;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.theme-anim,
+  html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label),
+  html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::before,
+  html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* --- 首页全屏主视觉 --- */
+.hero-full {
+  position: relative;
+  min-height: calc(100svh - 4rem);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: #16181E;
+  color: #FAF9F6;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  display: block;
+}
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgba(14, 11, 10, 0.84) 0%, rgba(14, 11, 10, 0.56) 34%, rgba(14, 11, 10, 0.1) 62%, rgba(14, 11, 10, 0.16) 100%),
+    linear-gradient(to right, rgba(14, 11, 10, 0.52), rgba(14, 11, 10, 0) 65%);
+}
+.hero-in {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding-top: 4rem;
+  padding-bottom: 6.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.hero-full h1 {
+  font-size: clamp(2.5rem, 7.5vw, 6.25rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.14;
+  color: #FAF9F6;
+  text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.38);
+  animation: hero-rise 560ms steps(6, end) both;
+}
+.hero-line {
+  display: block;
+}
+.hero-accent {
+  color: #F2B866;
+}
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero-desc {
+  font-size: 0.875rem;
+  color: rgba(250, 249, 246, 0.88);
+  line-height: 1.75;
+  max-width: 34rem;
+  margin: 0;
+}
+@media (min-width: 640px) {
+  .hero-desc { font-size: 1rem; }
+}
+.hero-bg,
+.hero-shade,
+.hero-caption {
+  pointer-events: none;
+}
+.hero-caption {
+  position: absolute;
+  z-index: 1;
+  right: 2.5rem;
+  bottom: 1.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 11px;
+  color: rgba(250, 249, 246, 0.75);
+}
+.scroll-cue {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 0.875rem;
+  margin: 0 auto;
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.5rem 1rem;
+  font-size: 11px;
+  color: rgba(250, 249, 246, 0.88);
+}
+.scroll-cue:hover {
+  color: #F2B866;
+}
+.scroll-cue svg {
+  animation: scroll-bob 1.6s steps(4, end) infinite;
+}
+@keyframes scroll-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+@media (max-width: 639px) {
+  .hero-bg { object-position: 38% center; }
+  .hero-in { padding-top: 3rem; padding-bottom: 6.5rem; gap: 1.25rem; }
+  .hero-caption { display: none; }
+  .hero-full h1 { font-size: clamp(2rem, 10.8vw, 2.75rem); line-height: 1.22; }
+}
+
+/* --- 移动端文章目录：桌面端用右侧边栏目录，窄屏时边栏目录会沉到文章末尾，
+     所以在正文顶部另放一个可折叠的目录；用原生 <details> 实现折叠，不用额外 JS。 --- */
+.toc-mobile {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .toc-mobile {
+    display: block;
+    padding: 0.5rem 1.125rem 1rem;
+    margin-bottom: 2rem;
+  }
+  .toc-mobile summary {
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 500;
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    list-style: none;
+  }
+  .toc-mobile summary::-webkit-details-marker {
+    display: none;
+  }
+  .toc-mobile summary::after {
+    content: "+";
+    margin-left: auto;
+    font-size: 1rem;
+  }
+  .toc-mobile[open] summary::after {
+    content: "−";
+  }
+  .toc-mobile nav {
+    margin-top: 0.25rem;
+  }
+  .toc-card {
+    display: none;
+  }
+}
+
+/* --- 移动端适配（只搬能直接对应的通用部分）：表单 16px 防 iOS 聚焦缩放、
+     触摸目标 ≥44px、页眉与抽屉收紧。逐页细节待真机核对后另补。 --- */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  header .hibit-btn,
+  header button {
+    min-height: 2.75rem;
+  }
+  .mobile-drawer {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+}
+@media (max-width: 380px) {
+  .hero-full h1 {
+    font-size: clamp(1.875rem, 10.5vw, 2.25rem);
+  }
+}
+
+/* 移动端目录里的列表样式（与桌面端边栏目录同一份标题列表） */
+.toc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.toc li.sub {
+  padding-left: 0.75rem;
+}
+.toc a {
+  display: block;
+  color: #5C4E3E;
+  line-height: 1.4;
+  padding: 0.25rem 0;
+}
+.dark .toc a {
+  color: #989EA9;
+}
+.toc a:hover {
+  color: #B44A1F;
+}
+.dark .toc a:hover {
+  color: #E37E4E;
+}
+.toc-mobile summary {
+  color: #2A2018;
+}
+.dark .toc-mobile summary {
+  color: #F2F0EB;
+}

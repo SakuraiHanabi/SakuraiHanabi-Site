@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>访问统计 · SakuraiHanabi（仅站长）</title>
+<style>
+/* 站长统计页：不挂在网站导航里，只有知道这个地址和口令的站长能打开。
+   样式简单够用就行，和主站是同一套暖色。口令只存在浏览器本次会话里，不写进任何文件。 */
+body{margin:0;background:#f5efe2;color:#3d2f23;font-family:"Noto Sans SC",sans-serif;padding:2rem 1rem}
+main{max-width:48rem;margin:0 auto}
+h1{font-size:1.25rem;margin:0 0 .25rem}
+p.hint{color:#7a6a58;font-size:.875rem;margin:0 0 1.5rem}
+.card{background:#fffdf7;border:1px solid #e2d5bd;border-radius:.5rem;padding:1rem 1.25rem;margin-bottom:1rem}
+input,button{font:inherit}
+input[type=password]{padding:.5rem .75rem;border:1px solid #d8c9a8;border-radius:.375rem;width:16rem;max-width:100%;background:#fff}
+button{padding:.5rem 1rem;border:1px solid #c25224;background:#c25224;color:#fff;border-radius:.375rem;cursor:pointer}
+button.ghost{background:transparent;color:#c25224}
+button:disabled{opacity:.5;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:.875rem}
+th,td{padding:.5rem .25rem;border-bottom:1px solid #eee3cd;text-align:left}
+th{color:#7a6a58;font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.totals{display:flex;gap:1rem;flex-wrap:wrap}
+.totals div{flex:1;min-width:7rem}
+.totals b{display:block;font-size:1.5rem}
+.totals span{color:#7a6a58;font-size:.8rem}
+.comment{border-top:1px solid #eee3cd;padding:.75rem 0}
+.comment:first-of-type{border-top:0}
+.comment .meta{color:#7a6a58;font-size:.8rem}
+.comment .actions{margin-top:.5rem;display:flex;gap:.5rem}
+.error{color:#b3261e}
+.muted{color:#7a6a58;font-size:.875rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>访问统计（仅站长）</h1>
+  <p class="hint">这个页面没有挂在网站导航里，访客找不到；数据要输口令才显示，口令只存在本次浏览器会话里。</p>
+
+  <section class="card" id="login-card">
+    <label for="token">统计口令</label><br /><br />
+    <input type="password" id="token" placeholder="在 Cloudflare 控制台配的 STATS_TOKEN" autocomplete="off" />
+    <button type="button" id="login-btn">查看统计</button>
+    <p class="error" id="login-error" hidden></p>
+    <p class="muted">口令还没配？去 Cloudflare 控制台 → Pages 项目 sakuraihanabi-site → 设置 → 环境变量，加 STATS_TOKEN，保存后重新部署。</p>
+  </section>
+
+  <section id="stats" hidden>
+    <div class="card totals" id="totals"></div>
+    <div class="card">
+      <h2 style="font-size:1rem;margin:0 0 .5rem">每篇文章</h2>
+      <table>
+        <thead><tr><th>文章</th><th class="num">访问量</th><th class="num">点赞</th><th class="num">已通过评论</th><th class="num">待审核</th></tr></thead>
+        <tbody id="per-post"></tbody>
+      </table>
+      <p class="muted" id="per-post-empty" hidden>还没有任何访问、点赞或评论数据。</p>
+    </div>
+    <div class="card">
+      <h2 style="font-size:1rem;margin:0 0 .5rem">待审核评论</h2>
+      <div id="pending"></div>
+      <p class="muted" id="pending-empty" hidden>没有待审核的评论。</p>
+    </div>
+    <p><button type="button" class="ghost" id="refresh-btn">刷新</button>
+    <button type="button" class="ghost" id="logout-btn">退出（清除本次口令）</button></p>
+  </section>
+</main>
+<script>
+(function(){
+  var token = sessionStorage.getItem("stats_token") || "";
+  var loginCard = document.getElementById("login-card");
+  var statsEl = document.getElementById("stats");
+  var tokenInput = document.getElementById("token");
+  var loginError = document.getElementById("login-error");
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function load(){
+    loginError.hidden = true;
+    return fetch("/api/stats", { headers: { "Authorization": "Bearer " + token } })
+      .then(function(r){ return r.json().then(function(d){ return { status: r.status, data: d }; }); })
+      .then(function(res){
+        if(!res.data.ok){
+          loginError.textContent = res.data.error || ("请求失败（" + res.status + "）");
+          loginError.hidden = false;
+          return false;
+        }
+        render(res.data);
+        return true;
+      })
+      .catch(function(){
+        loginError.textContent = "请求失败，请检查网络后重试";
+        loginError.hidden = false;
+        return false;
+      });
+  }
+
+  function render(d){
+    loginCard.hidden = true;
+    statsEl.hidden = false;
+    var t = d.totals || {};
+    document.getElementById("totals").innerHTML =
+      "<div><b>" + (t.views || 0) + "</b><span>总访问量</span></div>" +
+      "<div><b>" + (t.likes || 0) + "</b><span>总点赞</span></div>" +
+      "<div><b>" + (t.approved || 0) + "</b><span>已通过评论</span></div>" +
+      "<div><b>" + (t.pending || 0) + "</b><span>待审核评论</span></div>";
+    var rows = (d.per_post || []).map(function(p){
+      return "<tr><td>" + esc(p.post_id) + "</td><td class=\"num\">" + p.views + "</td><td class=\"num\">" + p.likes +
+        "</td><td class=\"num\">" + p.approved + "</td><td class=\"num\">" + p.pending + "</td></tr>";
+    }).join("");
+    document.getElementById("per-post").innerHTML = rows;
+    document.getElementById("per-post-empty").hidden = rows !== "";
+    var pending = (d.pending_comments || []).map(function(c){
+      return "<div class=\"comment\" data-id=\"" + c.id + "\"><div class=\"meta\">#" + c.id + " · " + esc(c.post_id) +
+        " · " + esc(c.nickname) + " · " + esc(c.created_at) + "</div><div>" + esc(c.content) + "</div>" +
+        "<div class=\"actions\"><button type=\"button\" data-act=\"approve\">批准</button>" +
+        "<button type=\"button\" class=\"ghost\" data-act=\"reject\">拒绝</button></div></div>";
+    }).join("");
+    document.getElementById("pending").innerHTML = pending;
+    document.getElementById("pending-empty").hidden = pending !== "";
+  }
+
+  function moderate(id, action, btn){
+    btn.disabled = true;
+    fetch("/api/stats", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: action, id: id })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if(!d.ok){ alert(d.error || "操作失败"); btn.disabled = false; return; }
+      load();
+    }).catch(function(){ alert("请求失败"); btn.disabled = false; });
+  }
+
+  document.getElementById("login-btn").addEventListener("click", function(){
+    token = tokenInput.value.trim();
+    if(!token){ loginError.textContent = "请先输入口令"; loginError.hidden = false; return; }
+    load().then(function(ok){ if(ok) sessionStorage.setItem("stats_token", token); });
+  });
+  tokenInput.addEventListener("keydown", function(e){
+    if(e.key === "Enter") document.getElementById("login-btn").click();
+  });
+  document.getElementById("refresh-btn").addEventListener("click", load);
+  document.getElementById("logout-btn").addEventListener("click", function(){
+    token = "";
+    sessionStorage.removeItem("stats_token");
+    statsEl.hidden = true;
+    loginCard.hidden = false;
+    tokenInput.value = "";
+  });
+  document.getElementById("pending").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-act]");
+    if(!btn) return;
+    var box = btn.closest(".comment");
+    moderate(Number(box.getAttribute("data-id")), btn.getAttribute("data-act"), btn);
+  });
+
+  // 本次会话里已有口令就直接加载，不用重复输入
+  if(token){ tokenInput.value = token; load(); }
+})();
+</script>
+</body>
+</html>

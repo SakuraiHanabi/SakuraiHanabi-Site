@@ -1,0 +1,254 @@
+---
+import '../styles/global.css';
+import ThemeToggle from '../components/ThemeToggle';
+import CampfireAudioToggle from '../components/CampfireAudioToggle';
+import { PixelStarOrbitIcon } from '../components/HiBitSprites';
+
+interface Props {
+  title?: string;
+  description?: string;
+  currentPath?: string;
+}
+
+const {
+  title = 'SakuraiHanabi',
+  description = 'SakuraiHanabi 的极简个人博客 —— 记录前端工程、设计与日常随笔。',
+  currentPath = '/',
+} = Astro.props;
+
+const navLinks = [
+  { href: '/', label: '首页' },
+  { href: '/blog', label: '文章' },
+  { href: '/ship-log', label: '脉络' },
+  { href: '/about', label: '关于' },
+];
+
+// 导航图标：24px 描边线条图标（与线上版一致），板面翻下时图标换成白色文字。
+const navIcons: Record<string, string> = {
+  '/': '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+  '/blog':
+    '<path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/><path d="M9 12h6"/><path d="M9 16h6"/>',
+  '/ship-log':
+    '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.7 6.8-4.4"/><path d="m8.6 13.3 6.8 4.4"/>',
+  '/about':
+    '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
+};
+
+function navIconSvg(href: string): string {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${navIcons[href] ?? ''}</svg>`;
+}
+
+function isActive(href: string, path: string): boolean {
+  if (href === '/') return path === '/';
+  return path === href || path.startsWith(`${href}/`);
+}
+---
+
+<!doctype html>
+<!-- 默认夜间模式：没有保存过主题偏好时首屏就是深色；<html> 写死 class="dark"
+     是为了首屏不闪白，内联脚本随后会按保存值纠正。 -->
+<html lang="zh-CN" class="dark bg-[#101216]">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="alternate" type="application/rss+xml" title="SakuraiHanabi RSS" href="/rss.xml" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/fusion-pixel-12px-proportional-zh_hans.ttf.woff2"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      /* 字体预加载不带 crossorigin：下面用 fetch() 取字体字节流再 FontFace 注册，
+         预加载不带 crossorigin 才能和那次 fetch 复用同一份缓存，避免重复下载。
+         （桌面网页预览会把 CSS 里的字体链接改写成占位，fetch 方式绕过这个问题。） */
+      (function () {
+        var FONT_URL = '/fonts/fusion-pixel-12px-proportional-zh_hans.ttf.woff2';
+        function addFace(source) {
+          var face = new FontFace('Fusion Pixel', source, {
+            weight: '400 700',
+            style: 'normal',
+            display: 'swap',
+          });
+          document.fonts.add(face);
+          return face.load();
+        }
+        function loadPixelFont(attempt) {
+          fetch(FONT_URL)
+            .then(function (r) {
+              if (!r.ok) throw new Error('font ' + r.status);
+              return r.arrayBuffer();
+            })
+            .then(function (buf) {
+              return addFace(buf);
+            })
+            .catch(function () {
+              return addFace("url('" + FONT_URL + "') format('woff2')");
+            })
+            .catch(function () {
+              if (attempt < 2) {
+                setTimeout(function () {
+                  loadPixelFont(attempt + 1);
+                }, 1200);
+              }
+            });
+        }
+        try {
+          loadPixelFont(0);
+        } catch (e) {
+          /* CSS 等宽字体栈作为后备 */
+        }
+      })();
+    </script>
+    <script is:inline>
+      (function () {
+        try {
+          var saved = localStorage.getItem('hearth-theme');
+          // 默认夜间：没保存过偏好时就是深色；保存过 light 才切浅色。
+          if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen flex flex-col bg-[#F5EFE2] text-[#2A2018] dark:bg-[#101216] dark:text-[#E8E6E1] selection:bg-[#B44A1F]/15 selection:text-[#B44A1F]">
+    <!-- Minimal 3-zone Top Bar -->
+    <header class="border-b border-[#2A2018]/10 dark:border-white/10 bg-[#F5EFE2] dark:bg-[#101216]">
+      <!-- 1fr/auto/1fr 网格让导航在页眉内容列里居中；space-between 会让它向右偏半个站名宽度 -->
+      <div class="max-w-5xl mx-auto px-6 sm:px-10 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <!-- Zone 1: Wordmark with crisp pixel star -->
+        <a
+          href="/"
+          class="inline-flex items-center gap-2 font-display text-lg font-medium tracking-tight text-[#2A2018] dark:text-[#F2F0EB] whitespace-nowrap shrink-0 hover:text-[#B44A1F] dark:hover:text-[#E37E4E] transition-colors"
+        >
+          <PixelStarOrbitIcon className="w-4 h-4 shrink-0" />
+          <span>SakuraiHanabi</span>
+        </a>
+
+        <!-- Zone 2: 翻转导航（CitrusGrid 结构：每项是固定 60px 格子，板面层与内容层分离，
+             平时只显示图标，悬停/当前页时橙色板从顶部翻下，图标换成白色文字） -->
+        <nav aria-label="主导航" class="main-nav hidden md:flex items-stretch">
+          {
+            navLinks.map((item) => {
+              const active = isActive(item.href, currentPath);
+              return (
+                <a
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={active ? 'page' : undefined}
+                  class={`nav-item${active ? ' active' : ''}`}
+                >
+                  <span class="nav-clip" aria-hidden="true">
+                    <span class="nav-board" />
+                  </span>
+                  <span class="nav-content">
+                    <span class="nav-icon" aria-hidden="true" set:html={navIconSvg(item.href)} />
+                    <span class="nav-label">{item.label}</span>
+                  </span>
+                </a>
+              );
+            })
+          }
+        </nav>
+
+        <!-- Zone 3: 只留移动端菜单按钮（写作台入口已隐藏，页面本身仍在 /write） -->
+        <div class="flex items-center gap-3 shrink-0">
+          <button
+            id="mobile-menu-toggle"
+            type="button"
+            aria-label="打开导航菜单"
+            aria-expanded="false"
+            aria-controls="mobile-nav-drawer"
+            class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border border-[#2A2018]/12 dark:border-white/12 text-[#2A2018] dark:text-[#E8E6E1]"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div
+        id="mobile-nav-drawer"
+        class="mobile-drawer md:hidden border-t border-[#2A2018]/8 dark:border-white/8 bg-[#F5EFE2] dark:bg-[#101216] px-6 py-4"
+      >
+        <nav aria-label="移动端导航" class="flex flex-row items-stretch">
+          {
+            navLinks.map((item) => {
+              const active = isActive(item.href, currentPath);
+              return (
+                <a
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  class={`nav-item${active ? ' active' : ''}`}
+                >
+                  <span class="nav-clip" aria-hidden="true">
+                    <span class="nav-board" />
+                  </span>
+                  <span class="nav-content">
+                    <span class="nav-icon" aria-hidden="true" set:html={navIconSvg(item.href)} />
+                    <span class="nav-label">{item.label}</span>
+                  </span>
+                </a>
+              );
+            })
+          }
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <!-- Minimalist Footer -->
+    <footer class="border-t border-[#2A2018]/8 dark:border-white/8 mt-24">
+      <div class="max-w-5xl mx-auto px-6 sm:px-10 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <p class="text-xs text-[#75634F] dark:text-[#8E939E]">
+          © 2026 SakuraiHanabi · 基于 Astro 静态构建
+        </p>
+
+        <div class="flex flex-wrap items-center gap-4 text-xs text-[#75634F] dark:text-[#8E939E]">
+          <a href="/blog" class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">文章</a>
+          <a href="/ship-log" class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">脉络</a>
+          <a href="/about" class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">关于</a>
+          <a href="/rss.xml" class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">RSS</a>
+          <span aria-hidden="true" class="text-[#2A2018]/15 dark:text-white/15">·</span>
+          <CampfireAudioToggle client:load />
+          <ThemeToggle client:load />
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      (function () {
+        var btn = document.getElementById('mobile-menu-toggle');
+        var drawer = document.getElementById('mobile-nav-drawer');
+        if (!btn || !drawer) return;
+        btn.addEventListener('click', function () {
+          var open = drawer.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      })();
+    </script>
+  </body>
+</html>

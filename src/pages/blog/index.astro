@@ -1,0 +1,46 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BlogExplorer from '../../components/BlogExplorer';
+import { estimateReadingMinutes, formatIsoDate, type BlogPostSummary } from '../../utils/blog';
+
+const entries = await getCollection('blog');
+const posts: BlogPostSummary[] = [...entries]
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .map((entry) => ({
+    slug: entry.id.replace(/\.md$/, ''),
+    title: entry.data.title,
+    description: entry.data.description,
+    pubDate: formatIsoDate(entry.data.pubDate),
+    category: entry.data.category,
+    planet: entry.data.planet,
+    frequency: entry.data.frequency,
+    coverImage: entry.data.coverImage,
+    featured: entry.data.featured,
+    connections: entry.data.connections,
+    coordinates: entry.data.coordinates,
+    readingMinutes: estimateReadingMinutes(entry.body ?? ''),
+  }));
+---
+
+<BaseLayout
+  title="全部文章 · SakuraiHanabi"
+  description="按关键词与分类检索 SakuraiHanabi 的全部博客文章与随笔。"
+  currentPath="/blog"
+>
+  <section class="max-w-5xl mx-auto px-6 sm:px-10 pt-14 pb-16 space-y-10">
+    <header class="space-y-2.5 max-w-xl">
+      <p class="text-xs font-medium text-[#B44A1F] dark:text-[#E37E4E]">
+        文章归档
+      </p>
+      <h1 class="font-display text-3xl sm:text-4xl font-medium text-[#2A2018] dark:text-[#F2F0EB]">
+        全部文章与随笔
+      </h1>
+      <p class="text-sm text-[#5C4E3E] dark:text-[#989EA9] leading-relaxed">
+        支持按关键词与主题分类筛选，你在写作台保存的本地草稿也会自动出现在列表顶部。
+      </p>
+    </header>
+
+    <BlogExplorer client:load initialPosts={posts} />
+  </section>
+</BaseLayout>

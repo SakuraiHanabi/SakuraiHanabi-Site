@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="关于 · SakuraiHanabi"
+  description="关于 SakuraiHanabi、个人极简博客、Hi-Bit 像素美学与《星际拓荒》的灵感记录。"
+  currentPath="/about"
+>
+  <section class="max-w-3xl mx-auto px-6 sm:px-10 pt-14 pb-16 space-y-12">
+    <header class="flex flex-col sm:flex-row items-start sm:items-center gap-6 pb-10 border-b border-[#2A2018]/8 dark:border-white/8">
+      <div class="w-24 h-24 hibit-frame overflow-hidden bg-[#16181E] shrink-0">
+        <img
+          src="/src/assets/images/hibit_sakurai_avatar_1797132701075.jpg"
+          alt="SakuraiHanabi Hi-Bit 像素头像"
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
+          class="w-full h-full object-cover pixelated"
+        />
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-xs font-medium text-[#B44A1F] dark:text-[#E37E4E]">关于站长</p>
+        <h1 class="font-display text-3xl font-medium text-[#2A2018] dark:text-[#F2F0EB]">
+          SakuraiHanabi
+        </h1>
+        <p class="text-sm text-[#5C4E3E] dark:text-[#989EA9] leading-relaxed">
+          独立开发者与极简主义爱好者。喜欢用干净的代码和纯静态文档，保存对宇宙、游戏设计与技术折腾的思考。
+        </p>
+      </div>
+    </header>
+
+    <div class="space-y-8 text-sm text-[#5C4E3E] dark:text-[#989EA9] leading-relaxed">
+      <div class="space-y-2">
+        <h2 class="font-display text-xl font-medium text-[#2A2018] dark:text-[#F2F0EB]">
+          01. 零数据库与沙盒服务器
+        </h2>
+        <p>
+          整站由 Astro 静态生成，所有文章以纯 Markdown 文件存放在源码目录中。构建后可直接部署到个人沙盒服务器或任何静态主机，不依赖外部数据库。
+        </p>
+      </div>
+
+      <div class="space-y-2">
+        <h2 class="font-display text-xl font-medium text-[#2A2018] dark:text-[#F2F0EB]">
+          02. 角落里的 Hi-Bit 像素工艺与《星际拓荒》致敬
+        </h2>
+        <p>
+          我偏爱 16-bit / 32-bit Hi-Bit 作品里温和细腻的像素手绘感——保留极简纸墨留白与阅读舒适度的同时，在头像、观测窗插画、小图标和按键压感上加入利落的硬边像素边框；而在细节深处，也只安静保留了几处对《星际拓荒》（Outer Wilds）的致敬：首页的“22:00”轨道标记、页脚的 16-bit 篝火弦音，以及用线索串联文章的「思考脉络」页。
+        </p>
+      </div>
+    </div>
+
+    <div class="font-pixel pt-8 border-t border-[#2A2018]/8 dark:border-white/8 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm">
+      <span class="text-[#75634F] dark:text-[#8E939E]">来信联络</span>
+      <div class="flex items-center gap-5">
+        <a
+          href="mailto:sakuraihanabiovo@gmail.com"
+          class="text-[#B44A1F] dark:text-[#E37E4E] underline underline-offset-4"
+        >
+          sakuraihanabiovo@gmail.com
+        </a>
+        <a
+          href="/rss.xml"
+          class="text-[#2A2018] dark:text-[#F2F0EB] underline underline-offset-4"
+        >
+          RSS 订阅
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

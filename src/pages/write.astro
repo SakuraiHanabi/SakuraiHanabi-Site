@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MarkdownWorkbench from '../components/MarkdownWorkbench';
+---
+
+<BaseLayout
+  title="Markdown 写作台 · SakuraiHanabi"
+  description="在线撰写与实时预览 Markdown 文章，支持本地浏览器保存以及一键导出标准 Astro .md 文件。"
+  currentPath="/write"
+>
+  <section class="max-w-5xl mx-auto px-6 sm:px-10 pt-14 pb-16 space-y-8">
+    <header class="space-y-2.5 max-w-xl">
+      <p class="text-xs font-medium text-[#B44A1F] dark:text-[#E37E4E]">
+        Markdown 写作台
+      </p>
+      <h1 class="font-display text-3xl sm:text-4xl font-medium text-[#2A2018] dark:text-[#F2F0EB]">
+        写下新文章
+      </h1>
+      <p class="text-sm text-[#5C4E3E] dark:text-[#989EA9] leading-relaxed">
+        草稿保存在当前浏览器本地；写完后可一键导出带有 Frontmatter 的 <code class="font-mono text-xs px-1 py-0.5 rounded bg-black/5 dark:bg-white/10">.md</code> 文件，放入沙盒服务器目录即可发布。
+      </p>
+    </header>
+
+    <MarkdownWorkbench client:load />
+  </section>
+</BaseLayout>

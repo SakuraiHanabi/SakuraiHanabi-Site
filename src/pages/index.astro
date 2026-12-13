@@ -1,0 +1,178 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PixelStarOrbitIcon } from '../components/HiBitSprites';
+import { estimateReadingMinutes, formatIsoDate } from '../utils/blog';
+
+const allPosts = await getCollection('blog');
+const sortedPosts = [...allPosts].sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+---
+
+<BaseLayout
+  title="SakuraiHanabi · 个人博客"
+  description="SakuraiHanabi 的极简个人博客 —— 基于 Astro 与 Markdown，融合 Hi-Bit 像素美学与探索随笔。"
+  currentPath="/"
+>
+  <!-- 全屏主视觉：观测窗大图满屏打底，标题压在底部 -->
+  <section class="hero-full" aria-label="SakuraiHanabi 个人站首屏">
+    <img
+      class="hero-bg pixelated"
+      src="/src/assets/images/hibit_observatory_scene_1797132701544.jpg"
+      alt="SakuraiHanabi 的 Hi-Bit 阁楼观测窗与远处山谷篝火"
+      referrerPolicy="no-referrer"
+      fetchpriority="high"
+      decoding="async"
+    />
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="max-w-5xl mx-auto px-6 sm:px-10 hero-in">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 hibit-frame overflow-hidden bg-[#16181E] shrink-0">
+          <img
+            src="/src/assets/images/hibit_sakurai_avatar_1797132701075.jpg"
+            alt="SakuraiHanabi Hi-Bit 像素头像"
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            decoding="async"
+            class="w-full h-full object-cover pixelated"
+          />
+        </div>
+        <div class="text-xs space-y-0.5">
+          <div class="font-medium text-sm text-[#FAF9F6]">SakuraiHanabi</div>
+          <div class="text-[rgba(250,249,246,0.72)]">独立开发者 · 极简博客与像素笔记</div>
+        </div>
+      </div>
+
+      <h1 class="font-display">
+        <span class="hero-line">写代码、做设计，</span>
+        <span class="hero-line">在安静处保留一份</span>
+        <span class="hero-line"><span class="hero-accent">探索的余温</span></span>
+      </h1>
+
+      <p class="hero-desc">
+        这里用 Astro 与本地 Markdown 搭建，用来存放前端工程笔记、空间设计与日常随想；在纸墨留白之外，缀以温和的 Hi-Bit 像素质感与一点对《星际拓荒》的致敬。
+      </p>
+
+      <div class="flex flex-wrap items-center gap-5 pt-1">
+        <a
+          href="/blog"
+          class="hibit-btn px-5 py-2.5 bg-[#FAF9F6] text-[#171717] border-[#FAF9F6] text-xs sm:text-sm font-medium hover:bg-[#B44A1F] hover:border-[#B44A1F] hover:text-white whitespace-nowrap"
+          style="box-shadow: 3px 3px 0 rgba(194, 82, 36, 0.9);"
+        >
+          浏览全部文章
+        </a>
+        <a
+          href="/ship-log"
+          class="text-xs sm:text-sm font-medium text-[#FAF9F6] underline underline-offset-[5px] decoration-[rgba(250,249,246,0.45)] hover:text-[#F2B866] transition-colors whitespace-nowrap"
+        >
+          查看思考脉络 →
+        </a>
+      </div>
+    </div>
+    <div class="hero-caption font-mono">
+      <PixelStarOrbitIcon className="w-4 h-4 shrink-0" />
+      <span>22:00 · 保持好奇，慢慢探索</span>
+    </div>
+    <a
+      class="scroll-cue font-pixel"
+      href="#home-content"
+      aria-label="向下滚动查看近期文章"
+    >
+      <span>向下滚动</span>
+      <svg viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="2" y="4" width="2" height="2" fill="currentColor" />
+        <rect x="4" y="6" width="2" height="2" fill="currentColor" />
+        <rect x="6" y="8" width="4" height="2" fill="currentColor" />
+        <rect x="10" y="6" width="2" height="2" fill="currentColor" />
+        <rect x="12" y="4" width="2" height="2" fill="currentColor" />
+      </svg>
+    </a>
+  </section>
+
+  <!-- Minimalist Essay Index -->
+  <section class="max-w-5xl mx-auto px-6 sm:px-10 py-14" id="home-content">
+    <div class="flex items-baseline justify-between gap-4 pb-5">
+      <h2 class="font-display text-xl sm:text-2xl font-medium text-[#2A2018] dark:text-[#F2F0EB]">
+        近期文章
+      </h2>
+      <a
+        href="/blog"
+        class="text-xs sm:text-sm text-[#75634F] dark:text-[#8E939E] hover:text-[#B44A1F] dark:hover:text-[#E37E4E] transition-colors whitespace-nowrap"
+      >
+        共 {sortedPosts.length} 篇 · 全部归档 →
+      </a>
+    </div>
+
+    <hr class="hibit-divider" />
+
+    <div class="divide-y divide-[#2A2018]/8 dark:divide-white/8">
+      {
+        sortedPosts.map((post) => {
+          const slug = post.id.replace(/\.md$/, '');
+          const mins = estimateReadingMinutes(post.body ?? '');
+          return (
+            <article class="py-7 flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 sm:gap-8 group">
+              <time
+                datetime={formatIsoDate(post.data.pubDate)}
+                class="font-mono text-xs tabular-nums text-[#75634F] dark:text-[#8E939E] w-28 shrink-0"
+              >
+                {formatIsoDate(post.data.pubDate)}
+              </time>
+
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <h3 class="font-display text-xl sm:text-2xl font-medium text-[#2A2018] dark:text-[#F2F0EB]">
+                  <a
+                    href={`/blog/${slug}`}
+                    class="group-hover:text-[#B44A1F] dark:group-hover:text-[#E37E4E] transition-colors"
+                  >
+                    {post.data.title}
+                  </a>
+                </h3>
+                <p class="text-sm text-[#5C4E3E] dark:text-[#989EA9] leading-relaxed max-w-2xl">
+                  {post.data.description}
+                </p>
+                <div class="flex flex-wrap items-center gap-2 text-xs text-[#75634F] dark:text-[#8E939E] pt-0.5">
+                  <span>{post.data.category}</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="tabular-nums">{mins} 分钟阅读</span>
+                </div>
+              </div>
+
+              <a
+                href={`/blog/${slug}`}
+                aria-label={`阅读 ${post.data.title}`}
+                class="text-xs font-medium text-[#75634F] dark:text-[#8E939E] group-hover:text-[#B44A1F] dark:group-hover:text-[#E37E4E] transition-colors whitespace-nowrap shrink-0"
+              >
+                阅读 →
+              </a>
+            </article>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <!-- Minimalist Site Note -->
+  <section class="max-w-5xl mx-auto px-6 sm:px-10 pt-2 pb-8">
+    <hr class="hibit-divider mb-10" />
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <div class="space-y-1.5 max-w-xl">
+        <h2 class="font-display text-lg font-medium text-[#2A2018] dark:text-[#F2F0EB]">
+          关于这座站点
+        </h2>
+        <p class="text-xs sm:text-sm text-[#5C4E3E] dark:text-[#989EA9] leading-relaxed">
+          整站由 Astro 静态构建，文章以纯 Markdown 文件存放在仓库中，不依赖任何外部数据库，可随时部署至个人沙盒服务器。
+        </p>
+      </div>
+      <div class="font-pixel flex items-center gap-4 text-xs sm:text-sm shrink-0">
+        <a
+          href="/about"
+          class="text-[#2A2018] dark:text-[#F2F0EB] underline underline-offset-4 hover:text-[#B44A1F] dark:hover:text-[#E37E4E]"
+        >
+          关于我
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

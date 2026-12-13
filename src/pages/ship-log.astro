@@ -1,0 +1,46 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ShipLogBoard from '../components/ShipLogBoard';
+import { estimateReadingMinutes, formatIsoDate, type BlogPostSummary } from '../utils/blog';
+
+const entries = await getCollection('blog');
+const posts: BlogPostSummary[] = [...entries]
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .map((entry) => ({
+    slug: entry.id.replace(/\.md$/, ''),
+    title: entry.data.title,
+    description: entry.data.description,
+    pubDate: formatIsoDate(entry.data.pubDate),
+    category: entry.data.category,
+    planet: entry.data.planet,
+    frequency: entry.data.frequency,
+    coverImage: entry.data.coverImage,
+    featured: entry.data.featured,
+    connections: entry.data.connections,
+    coordinates: entry.data.coordinates,
+    readingMinutes: estimateReadingMinutes(entry.body ?? ''),
+  }));
+---
+
+<BaseLayout
+  title="思考脉络 · SakuraiHanabi"
+  description="灵感源自《星际拓荒》飞船日志传闻模式的个人文章关联图。"
+  currentPath="/ship-log"
+>
+  <section class="max-w-5xl mx-auto px-6 sm:px-10 pt-14 pb-16 space-y-8">
+    <header class="space-y-2.5 max-w-xl">
+      <p class="text-xs font-medium text-[#B44A1F] dark:text-[#E37E4E]">
+        思考脉络 · 致敬《星际拓荒》飞船日志
+      </p>
+      <h1 class="font-display text-3xl sm:text-4xl font-medium text-[#2A2018] dark:text-[#F2F0EB]">
+        文章与线索关联图
+      </h1>
+      <p class="text-sm text-[#5C4E3E] dark:text-[#989EA9] leading-relaxed">
+        文章不只按时间先后堆砌，也像飞船日志里的线索那样彼此相连。点击任意节点即可查看摘要与关联篇目。
+      </p>
+    </header>
+
+    <ShipLogBoard client:load posts={posts} />
+  </section>
+</BaseLayout>
