@@ -5,18 +5,35 @@ import ThemeToggle from '../components/ThemeToggle';
 import CampfireAudioToggle from '../components/CampfireAudioToggle';
 import RocketBackToTop from '../components/RocketBackToTop';
 import { PixelStarOrbitIcon } from '../components/HiBitSprites';
+import { optimizedSrc } from '../utils/optimizedImages';
 
 interface Props {
   title?: string;
   description?: string;
   currentPath?: string;
+  // 分享封面图：文章页传自己的 coverImage（已优化的相对地址），
+  // 不传时默认用观测站那张图；最终都拼成绝对地址给 og:image 用。
+  image?: string;
+  // og:type：文章页传 'article'，其余页面默认 'website'。
+  type?: string;
 }
 
 const {
   title = 'SakuraiHanabi',
   description = 'SakuraiHanabi 的极简个人博客 —— 记录前端工程、设计与日常随笔。',
   currentPath = '/',
+  image,
+  type = 'website',
 } = Astro.props;
+
+// 分享图绝对地址：没传封面时用观测站默认图（构建时自动转 WebP）。
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://sakuraihanabi.dpdns.org';
+const coverPath =
+  image ?? (await optimizedSrc('/src/assets/images/observatory-scene.jpg', 'webp'));
+const absoluteImage = coverPath
+  ? new URL(coverPath, `${siteUrl}/`).toString()
+  : undefined;
+const absoluteUrl = new URL(currentPath, `${siteUrl}/`).toString();
 
 const navLinks = [
   { href: '/', label: '首页' },
@@ -59,7 +76,16 @@ function isActive(href: string, path: string): boolean {
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={absoluteUrl} />
+    {
+      absoluteImage && (
+        <>
+          <meta property="og:image" content={absoluteImage} />
+          <meta name="twitter:image" content={absoluteImage} />
+        </>
+      )
+    }
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="alternate" type="application/rss+xml" title="SakuraiHanabi RSS" href="/rss.xml" />
     <!-- 局部导航：切页不再整页销毁重建，只换 <main> 内容，页脚（带 transition:persist）原样保留 -->
