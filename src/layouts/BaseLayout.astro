@@ -263,19 +263,26 @@ function isActive(href: string, path: string): boolean {
     <!-- Minimalist Footer：transition:persist 让页脚在局部导航时原样保留，
          篝火音乐不断、主题开关状态不丢；页脚里没有随页面变的当前态，放心持久化。 -->
     <footer transition:persist class="border-t border-[#2A2018]/8 dark:border-white/8 mt-24">
-      <div class="max-w-5xl mx-auto px-4 sm:px-10 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-        <p class="text-xs text-[#75634F] dark:text-[#8E939E]">
+      <!-- 手机端页脚三行居中：导航一行、两按钮并排一行、版权一行；
+           只调排列位置，字体、字号、颜色、按钮样式全部沿用原样；
+           桌面端（sm 及以上）排版不动。 -->
+      <div class="max-w-5xl mx-auto px-4 sm:px-10 py-10 flex flex-col items-center sm:flex-row sm:items-center justify-between gap-6">
+        <p class="order-3 sm:order-none text-xs text-[#75634F] dark:text-[#8E939E]">
           © 2026 SakuraiHanabi · Astro
         </p>
 
-        <div class="flex flex-wrap items-center gap-4 text-xs text-[#75634F] dark:text-[#8E939E]">
-          <a href="/blog/" data-astro-prefetch class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">文章</a>
-          <a href="/ship-log/" data-astro-prefetch class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">脉络</a>
-          <a href="/about/" data-astro-prefetch class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">关于</a>
-          <a href="/rss.xml" class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">RSS</a>
-          <span aria-hidden="true" class="text-[#2A2018]/15 dark:text-white/15">·</span>
-          <CampfireAudioToggle client:load />
-          <ThemeToggle client:load />
+        <div class="order-1 sm:order-none flex flex-col items-center gap-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 text-xs text-[#75634F] dark:text-[#8E939E]">
+          <nav class="flex items-center gap-3 sm:gap-4" aria-label="页脚导航">
+            <a href="/blog/" data-astro-prefetch class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap">文章</a>
+            <a href="/ship-log/" data-astro-prefetch class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap max-sm:border-l max-sm:border-[#2A2018]/15 max-sm:dark:border-white/15 max-sm:pl-3">脉络</a>
+            <a href="/about/" data-astro-prefetch class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap max-sm:border-l max-sm:border-[#2A2018]/15 max-sm:dark:border-white/15 max-sm:pl-3">关于</a>
+            <a href="/rss.xml" class="hover:text-[#2A2018] dark:hover:text-[#E8E6E1] transition-colors whitespace-nowrap max-sm:border-l max-sm:border-[#2A2018]/15 max-sm:dark:border-white/15 max-sm:pl-3">RSS</a>
+          </nav>
+          <span aria-hidden="true" class="hidden sm:inline text-[#2A2018]/15 dark:text-white/15">·</span>
+          <div class="flex items-center gap-4">
+            <CampfireAudioToggle client:load />
+            <ThemeToggle client:load />
+          </div>
         </div>
       </div>
       <!-- 火箭回到顶部：固定在右下角悬浮（样式见 global.css 的 .rocket-top-btn），
