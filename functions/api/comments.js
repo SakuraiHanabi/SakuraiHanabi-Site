@@ -47,10 +47,15 @@ export async function onRequestPost(context) {
     return json({ ok: false, error: "评论需要 1-500 个字" }, 400);
   }
 
-  // Turnstile 人机验证（预留：没配 secret 时跳过，见 _lib.js）
-  const check = await verifyTurnstile(env, body.turnstile_token);
-  if (check.skipped !== true && !check.ok) {
-    return json({ ok: false, error: check.error || "人机验证失败，请重试" }, 403);
+  // Turnstile 人机验证：前端拿不到 token（脚本加载失败 / 超时，已重试 2 次）时允许不带 token 提交，
+  // 评论照样进 pending 待人工审核；防垃圾靠人工审核 + 下面 60 秒同 IP 限流。
+  // 注意：不带 token 也能提交，机器人也可以绕过验证，真正的关口是人工审核，不要把这里当唯一防线。
+  // 带了 token 但校验不通过的，照样 403 拒绝。
+  if (body.turnstile_token) {
+    const check = await verifyTurnstile(env, body.turnstile_token);
+    if (check.skipped !== true && !check.ok) {
+      return json({ ok: false, error: check.error || "人机验证失败，请重试" }, 403);
+    }
   }
 
   // 限速：同一 IP 哈希同一文章 60 秒内只能发一条（只存哈希，不存明文 IP）
