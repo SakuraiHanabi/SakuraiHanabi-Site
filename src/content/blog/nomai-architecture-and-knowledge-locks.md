@@ -5,7 +5,7 @@ pubDate: 2026-12-04
 category: "空间设计"
 planet: "Brittle Hollow"
 frequency: "Nomai Architecture"
-coverImage: "/src/assets/images/cover_quantum_architecture_1797130637641.jpg"
+coverImage: "/src/assets/images/cover_quantum_architecture_1797130637641.webp"
 featured: true
 coordinates: "BH-04 · 08:42"
 connections:
