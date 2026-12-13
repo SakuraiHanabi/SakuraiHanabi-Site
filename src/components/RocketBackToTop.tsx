@@ -4,7 +4,8 @@ import { PixelRocketIcon } from './HiBitSprites';
 // 火箭回到顶部：固定在页面右下角，往下滚超过一屏才淡入出现，点一下平滑滚回顶部。
 // 放在已持久化的页脚里，局部导航切页时不重挂，滚动监听不断；
 // 篝火音乐按钮在页脚里是行内按钮、不悬浮，右下角悬浮位是空的，不会重叠。
-// 页脚露出来时，火箭不压页脚：按页脚露出的高度把它往上顶，停在页脚顶边上方 16px。
+// 手机端页脚露出来时，火箭不压页脚：按页脚露出的高度把它往上顶，停在页脚顶边上方 16px；
+// 电脑端不顶，保持原来的位置。
 export default function RocketBackToTop() {
   const [visible, setVisible] = useState(false);
   const [launching, setLaunching] = useState(false);
@@ -23,6 +24,14 @@ export default function RocketBackToTop() {
   const updateFooterLift = useCallback(() => {
     const footer = buttonRef.current?.closest('footer');
     if (!footer) return;
+    // 只在手机端顶上去，电脑端保持原来的位置不动
+    if (!window.matchMedia('(max-width: 639px)').matches) {
+      if (footerLiftRef.current !== 0) {
+        footerLiftRef.current = 0;
+        setFooterLift(0);
+      }
+      return;
+    }
     const rect = footer.getBoundingClientRect();
     const overlap = window.innerHeight - rect.top;
     const lift = overlap > 0 ? overlap + 16 : 0;
