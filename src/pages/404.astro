@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="404 · 迷路了 | SakuraiHanabi"
+  description="这页不在观测站的星图上——可能是链接走错了轨道，或者它已经被收进旧的航行日志里。"
+  currentPath="/404/"
+>
+  <section class="max-w-3xl mx-auto px-4 sm:px-10 pt-24 pb-24 text-center space-y-8">
+    <!-- 大号像素 404：Fusion Pixel 标题字体，琥珀色描边阴影 -->
+    <p
+      class="font-display font-medium leading-none text-[#B44A1F] dark:text-[#F2B866]"
+      style="font-size: clamp(5rem, 28vw, 9rem); text-shadow: 6px 6px 0 rgba(194, 82, 36, 0.18);"
+      aria-label="404"
+    >
+      404
+    </p>
+
+    <div class="space-y-3">
+      <h1 class="font-display text-2xl sm:text-3xl font-medium text-[#2A2018] dark:text-[#F2F0EB]">
+        这里不在星图上
+      </h1>
+      <p class="text-sm sm:text-base text-[#5C4E3E] dark:text-[#989EA9] leading-relaxed max-w-md mx-auto">
+        你要找的页面可能走错了轨道，或者已经被收进旧的航行日志里。
+        别担心，篝火还亮着，观测站就在不远处。
+      </p>
+    </div>
+
+    <!-- 回首页主按钮 + 去文章列表 -->
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+      <a
+        href="/"
+        data-astro-prefetch
+        class="hibit-btn inline-flex items-center min-h-[2.75rem] px-6 py-2.5 bg-[#FAF9F6] text-[#171717] border-[#FAF9F6] text-sm font-medium hover:bg-[#B44A1F] hover:border-[#B44A1F] hover:text-white whitespace-nowrap"
+        style="box-shadow: 3px 3px 0 rgba(194, 82, 36, 0.9);"
+      >
+        回到观测站
+      </a>
+      <a
+        href="/blog/"
+        data-astro-prefetch
+        class="inline-flex items-center min-h-[2.75rem] text-sm font-medium text-[#2A2018] dark:text-[#F2F0EB] underline underline-offset-[5px] decoration-[rgba(42,32,24,0.45)] dark:decoration-[rgba(242,240,235,0.45)] hover:text-[#B44A1F] dark:hover:text-[#F2B866] transition-colors whitespace-nowrap"
+      >
+        看看文章列表 →
+      </a>
+    </div>
+
+    <!-- 小字提示：像素风分隔 -->
+    <p class="font-pixel text-xs text-[#75634F] dark:text-[#8E939E] pt-4">
+      · 22 分钟后，太阳照常升起 ·
+    </p>
+  </section>
+</BaseLayout>
