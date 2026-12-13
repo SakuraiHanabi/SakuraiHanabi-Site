@@ -88,7 +88,7 @@ export default function BlogExplorer({ initialPosts }: BlogExplorerProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="输入关键词，例如：Astro、设计、星际拓荒..."
-              className="w-full pl-10 pr-4 py-2 text-sm rounded-[2px] border border-[#2A2018]/18 dark:border-white/18 bg-[#FBF6EA] dark:bg-[#14171D] text-[#2A2018] dark:text-[#E8E6E1] placeholder:text-[#8E939E] focus:outline-none focus:border-[#B44A1F] dark:focus:border-[#E37E4E]"
+              className="w-full pl-10 pr-4 py-2.5 text-sm rounded-[2px] border border-[#2A2018]/18 dark:border-white/18 bg-[#FBF6EA] dark:bg-[#14171D] text-[#2A2018] dark:text-[#E8E6E1] placeholder:text-[#8E939E] focus:outline-none focus:border-[#B44A1F] dark:focus:border-[#E37E4E]"
             />
           </div>
         </div>
@@ -104,7 +104,7 @@ export default function BlogExplorer({ initialPosts }: BlogExplorerProps) {
                   type="button"
                   onClick={() => setCategory(cat)}
                   aria-pressed={active}
-                  className={`px-3 py-1 text-xs font-medium rounded-[2px] transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                  className={`min-h-[2.75rem] px-3.5 py-1 text-xs font-medium rounded-[2px] transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
                     active
                       ? 'bg-[#2A2018] text-[#F7F1E3] border-[#2A2018] dark:bg-[#F2F0EB] dark:text-[#101216] dark:border-[#F2F0EB]'
                       : 'border-[#2A2018]/16 dark:border-white/16 text-[#5C4E3E] dark:text-[#989EA9] hover:border-[#B44A1F] hover:text-[#2A2018] dark:hover:border-[#E37E4E] dark:hover:text-[#F2F0EB]'
@@ -217,7 +217,7 @@ export default function BlogExplorer({ initialPosts }: BlogExplorerProps) {
                     <button
                       type="button"
                       onClick={() => setActiveLocalPost(post as LocalDraftPost)}
-                      className="hibit-btn inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FBF6EA] dark:bg-[#161920] text-xs font-medium text-[#2A2018] dark:text-[#E8E6E1] hover:border-[#B44A1F] dark:hover:border-[#E37E4E] whitespace-nowrap cursor-pointer"
+                      className="hibit-btn inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[2.75rem] bg-[#FBF6EA] dark:bg-[#161920] text-xs font-medium text-[#2A2018] dark:text-[#E8E6E1] hover:border-[#B44A1F] dark:hover:border-[#E37E4E] whitespace-nowrap cursor-pointer"
                     >
                       <span>预览草稿</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -226,7 +226,7 @@ export default function BlogExplorer({ initialPosts }: BlogExplorerProps) {
                     <a
                       href={`/blog/${post.slug}`}
                       aria-label={`阅读 ${post.title}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#75634F] dark:text-[#8E939E] group-hover:text-[#B44A1F] dark:group-hover:text-[#E37E4E] transition-colors whitespace-nowrap"
+                      className="inline-flex items-center min-h-[2.75rem] gap-1.5 text-xs font-medium text-[#75634F] dark:text-[#8E939E] group-hover:text-[#B44A1F] dark:group-hover:text-[#E37E4E] transition-colors whitespace-nowrap"
                     >
                       <span>阅读</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -267,7 +267,7 @@ export default function BlogExplorer({ initialPosts }: BlogExplorerProps) {
                 type="button"
                 onClick={() => setActiveLocalPost(null)}
                 aria-label="关闭本地草稿预览"
-                className="p-2 rounded-md border border-[#2A2018]/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-[#FBF6EA]/10 cursor-pointer"
+                className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-md border border-[#2A2018]/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-[#FBF6EA]/10 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

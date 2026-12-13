@@ -50,7 +50,7 @@ export default function ShipLogBoard({ posts }: ShipLogBoardProps) {
                 type="button"
                 onClick={() => setCatFilter(cat)}
                 aria-pressed={active}
-                className={`px-3 py-1 text-xs font-medium rounded-[2px] transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                className={`min-h-[2.75rem] px-3.5 py-1 text-xs font-medium rounded-[2px] transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
                   active
                     ? 'bg-[#2A2018] text-[#F7F1E3] border-[#2A2018] dark:bg-[#F2F0EB] dark:text-[#101216] dark:border-[#F2F0EB]'
                     : 'border-[#2A2018]/16 dark:border-white/16 text-[#5C4E3E] dark:text-[#989EA9] hover:border-[#B44A1F] hover:text-[#2A2018] dark:hover:border-[#E37E4E] dark:hover:text-[#F2F0EB]'
@@ -71,7 +71,7 @@ export default function ShipLogBoard({ posts }: ShipLogBoardProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Interactive Rumor Board */}
         <div className="lg:col-span-8 hibit-card bg-[#F4F2ED] dark:bg-[#14171D] overflow-x-auto">
-          <div className="relative min-w-[560px] min-h-[420px] h-full p-4">
+          <div className="relative min-w-[480px] min-h-[420px] h-full p-4">
             {/* Clean Hairline Connection Lines */}
             <svg
               viewBox="0 0 100 100"
@@ -197,7 +197,7 @@ export default function ShipLogBoard({ posts }: ShipLogBoardProps) {
 
               <a
                 href={`/blog/${selectedNode.slug}`}
-                className="hibit-btn inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-[#2A2018] text-[#F7F1E3] dark:bg-[#F2F0EB] dark:text-[#101216] text-sm font-medium hover:bg-[#B44A1F] hover:border-[#B44A1F] dark:hover:bg-[#E37E4E] dark:hover:border-[#E37E4E] dark:hover:text-white"
+                className="hibit-btn inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 min-h-[2.75rem] bg-[#2A2018] text-[#F7F1E3] dark:bg-[#F2F0EB] dark:text-[#101216] text-sm font-medium hover:bg-[#B44A1F] hover:border-[#B44A1F] dark:hover:bg-[#E37E4E] dark:hover:border-[#E37E4E] dark:hover:text-white"
               >
                 <span>阅读全文</span>
                 <ArrowUpRight className="w-4 h-4" />

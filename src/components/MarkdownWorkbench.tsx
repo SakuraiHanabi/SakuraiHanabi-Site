@@ -142,7 +142,7 @@ export default function MarkdownWorkbench() {
             <button
               type="button"
               onClick={handleFillTemplate}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border border-[#2A2018]/16 dark:border-white/16 text-xs font-medium hover:border-[#B44A1F] dark:hover:border-[#E37E4E] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[2.75rem] rounded-[2px] border border-[#2A2018]/16 dark:border-white/16 text-xs font-medium hover:border-[#B44A1F] dark:hover:border-[#E37E4E] transition-colors cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#B44A1F] dark:text-[#E37E4E]" />
               <span>载入文章模板</span>
@@ -160,7 +160,7 @@ export default function MarkdownWorkbench() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="例如：用 Astro 搭建零数据库博客"
-                className="w-full px-3.5 py-2 text-sm rounded-md border border-[#2A2018]/12 dark:border-white/12 bg-[#FBF6EA] dark:bg-[#14171D] text-[#2A2018] dark:text-[#E8E6E1] focus:outline-none focus:border-[#B44A1F] dark:focus:border-[#E37E4E]"
+                className="w-full px-3.5 py-2.5 text-sm rounded-md border border-[#2A2018]/12 dark:border-white/12 bg-[#FBF6EA] dark:bg-[#14171D] text-[#2A2018] dark:text-[#E8E6E1] focus:outline-none focus:border-[#B44A1F] dark:focus:border-[#E37E4E]"
               />
               {errors.title && (
                 <p role="alert" className="mt-1 text-xs text-[#B44A1F] dark:text-[#E37E4E]">
@@ -179,7 +179,7 @@ export default function MarkdownWorkbench() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="一两句话概括这篇文章的核心内容"
-                className="w-full px-3.5 py-2 text-sm rounded-md border border-[#2A2018]/12 dark:border-white/12 bg-[#FBF6EA] dark:bg-[#14171D] text-[#2A2018] dark:text-[#E8E6E1] focus:outline-none focus:border-[#B44A1F] dark:focus:border-[#E37E4E]"
+                className="w-full px-3.5 py-2.5 text-sm rounded-md border border-[#2A2018]/12 dark:border-white/12 bg-[#FBF6EA] dark:bg-[#14171D] text-[#2A2018] dark:text-[#E8E6E1] focus:outline-none focus:border-[#B44A1F] dark:focus:border-[#E37E4E]"
               />
               {errors.description && (
                 <p role="alert" className="mt-1 text-xs text-[#B44A1F] dark:text-[#E37E4E]">
@@ -196,7 +196,7 @@ export default function MarkdownWorkbench() {
                 id="draft-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as BlogCategory)}
-                className="w-full px-3 py-2 text-sm rounded-md border border-[#2A2018]/12 dark:border-white/12 bg-[#FBF6EA] dark:bg-[#14171D] text-[#2A2018] dark:text-[#E8E6E1]"
+                className="w-full px-3 py-2.5 text-sm rounded-md border border-[#2A2018]/12 dark:border-white/12 bg-[#FBF6EA] dark:bg-[#14171D] text-[#2A2018] dark:text-[#E8E6E1]"
               >
                 <option value="随笔手记">随笔手记</option>
                 <option value="前端工程">前端工程</option>
@@ -247,7 +247,7 @@ export default function MarkdownWorkbench() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              className="hibit-btn inline-flex items-center gap-2 px-5 py-2.5 bg-[#2A2018] text-[#F7F1E3] dark:bg-[#F2F0EB] dark:text-[#101216] text-sm font-medium hover:bg-[#B44A1F] hover:border-[#B44A1F] dark:hover:bg-[#E37E4E] dark:hover:border-[#E37E4E] dark:hover:text-white cursor-pointer"
+              className="hibit-btn inline-flex items-center gap-2 px-5 py-2.5 min-h-[2.75rem] bg-[#2A2018] text-[#F7F1E3] dark:bg-[#F2F0EB] dark:text-[#101216] text-sm font-medium hover:bg-[#B44A1F] hover:border-[#B44A1F] dark:hover:bg-[#E37E4E] dark:hover:border-[#E37E4E] dark:hover:text-white cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>保存到本地列表</span>
@@ -256,7 +256,7 @@ export default function MarkdownWorkbench() {
             <button
               type="button"
               onClick={handleExportMarkdown}
-              className="hibit-btn inline-flex items-center gap-2 px-5 py-2.5 bg-[#FBF6EA] dark:bg-[#161920] text-[#2A2018] dark:text-[#E8E6E1] text-sm font-medium hover:border-[#B44A1F] dark:hover:border-[#E37E4E] cursor-pointer"
+              className="hibit-btn inline-flex items-center gap-2 px-5 py-2.5 min-h-[2.75rem] bg-[#FBF6EA] dark:bg-[#161920] text-[#2A2018] dark:text-[#E8E6E1] text-sm font-medium hover:border-[#B44A1F] dark:hover:border-[#E37E4E] cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>导出 Astro .md 文件</span>
@@ -305,7 +305,7 @@ export default function MarkdownWorkbench() {
                   <button
                     type="button"
                     onClick={() => handleLoadDraft(draft)}
-                    className="px-3 py-1.5 rounded-md border border-[#2A2018]/15 dark:border-white/15 text-xs font-medium hover:border-[#B44A1F] dark:hover:border-[#E37E4E] cursor-pointer"
+                    className="min-h-[2.75rem] px-3 py-1.5 rounded-md border border-[#2A2018]/15 dark:border-white/15 text-xs font-medium hover:border-[#B44A1F] dark:hover:border-[#E37E4E] cursor-pointer"
                   >
                     载入编辑
                   </button>
@@ -313,7 +313,7 @@ export default function MarkdownWorkbench() {
                     type="button"
                     onClick={() => handleDeleteDraft(draft.slug)}
                     aria-label={`删除草稿 ${draft.title}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-[#2A2018]/15 dark:border-white/15 text-xs font-medium text-[#B44A1F] dark:text-[#E37E4E] hover:bg-[#B44A1F]/10 cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[2.75rem] px-3 py-1.5 rounded-md border border-[#2A2018]/15 dark:border-white/15 text-xs font-medium text-[#B44A1F] dark:text-[#E37E4E] hover:bg-[#B44A1F]/10 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>删除</span>

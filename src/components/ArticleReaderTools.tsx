@@ -88,7 +88,7 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
           type="button"
           onClick={toggleLike}
           aria-pressed={liked}
-          className={`hibit-btn inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium cursor-pointer ${
+          className={`hibit-btn inline-flex items-center gap-2 px-4 py-2 min-h-[2.75rem] text-xs sm:text-sm font-medium cursor-pointer ${
             liked
               ? 'border-[#B44A1F] bg-[#B44A1F]/10 text-[#B44A1F] dark:border-[#E37E4E] dark:text-[#E37E4E]'
               : 'bg-[#FBF6EA] dark:bg-[#161920] text-[#2A2018] dark:text-[#E8E6E1] hover:border-[#B44A1F] dark:hover:border-[#E37E4E]'
@@ -102,7 +102,7 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
           type="button"
           onClick={toggleBookmark}
           aria-pressed={bookmarked}
-          className={`hibit-btn inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium cursor-pointer ${
+          className={`hibit-btn inline-flex items-center gap-2 px-4 py-2 min-h-[2.75rem] text-xs sm:text-sm font-medium cursor-pointer ${
             bookmarked
               ? 'border-[#287068] bg-[#287068]/10 text-[#287068] dark:border-[#65C4BB] dark:text-[#65C4BB]'
               : 'bg-[#FBF6EA] dark:bg-[#161920] text-[#2A2018] dark:text-[#E8E6E1] hover:border-[#287068] dark:hover:border-[#65C4BB]'
@@ -115,7 +115,7 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
         <button
           type="button"
           onClick={handleCopy}
-          className="hibit-btn inline-flex items-center gap-2 px-4 py-2 bg-[#FBF6EA] dark:bg-[#161920] text-[#2A2018] dark:text-[#E8E6E1] text-xs sm:text-sm font-medium hover:border-[#B44A1F] dark:hover:border-[#E37E4E] cursor-pointer"
+          className="hibit-btn inline-flex items-center gap-2 px-4 py-2 min-h-[2.75rem] bg-[#FBF6EA] dark:bg-[#161920] text-[#2A2018] dark:text-[#E8E6E1] text-xs sm:text-sm font-medium hover:border-[#B44A1F] dark:hover:border-[#E37E4E] cursor-pointer"
         >
           {copied ? <Check className="w-4 h-4 text-[#287068] dark:text-[#65C4BB]" /> : <PixelLinkIcon className="w-4 h-4 shrink-0" />}
           <span>{copied ? '已复制链接' : '复制链接'}</span>

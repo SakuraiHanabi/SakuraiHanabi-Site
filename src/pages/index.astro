@@ -26,7 +26,7 @@ const sortedPosts = [...allPosts].sort(
       decoding="async"
     />
     <div class="hero-shade" aria-hidden="true"></div>
-    <div class="max-w-5xl mx-auto px-6 sm:px-10 hero-in">
+    <div class="max-w-5xl mx-auto px-4 sm:px-10 hero-in">
       <div class="flex items-center gap-3.5">
         <div class="w-12 h-12 hibit-frame overflow-hidden bg-[#16181E] shrink-0">
           <img
@@ -57,14 +57,14 @@ const sortedPosts = [...allPosts].sort(
       <div class="flex flex-wrap items-center gap-5 pt-1">
         <a
           href="/blog"
-          class="hibit-btn px-5 py-2.5 bg-[#FAF9F6] text-[#171717] border-[#FAF9F6] text-xs sm:text-sm font-medium hover:bg-[#B44A1F] hover:border-[#B44A1F] hover:text-white whitespace-nowrap"
+          class="hibit-btn inline-flex items-center min-h-[2.75rem] px-5 py-2.5 bg-[#FAF9F6] text-[#171717] border-[#FAF9F6] text-xs sm:text-sm font-medium hover:bg-[#B44A1F] hover:border-[#B44A1F] hover:text-white whitespace-nowrap"
           style="box-shadow: 3px 3px 0 rgba(194, 82, 36, 0.9);"
         >
           浏览全部文章
         </a>
         <a
           href="/ship-log"
-          class="text-xs sm:text-sm font-medium text-[#FAF9F6] underline underline-offset-[5px] decoration-[rgba(250,249,246,0.45)] hover:text-[#F2B866] transition-colors whitespace-nowrap"
+          class="inline-flex items-center min-h-[2.75rem] text-xs sm:text-sm font-medium text-[#FAF9F6] underline underline-offset-[5px] decoration-[rgba(250,249,246,0.45)] hover:text-[#F2B866] transition-colors whitespace-nowrap"
         >
           查看思考脉络 →
         </a>
@@ -91,7 +91,7 @@ const sortedPosts = [...allPosts].sort(
   </section>
 
   <!-- Minimalist Essay Index -->
-  <section class="max-w-5xl mx-auto px-6 sm:px-10 py-14" id="home-content">
+  <section class="max-w-5xl mx-auto px-4 sm:px-10 py-14" id="home-content">
     <div class="flex items-baseline justify-between gap-4 pb-5">
       <h2 class="font-display text-xl sm:text-2xl font-medium text-[#2A2018] dark:text-[#F2F0EB]">
         近期文章
@@ -142,7 +142,7 @@ const sortedPosts = [...allPosts].sort(
               <a
                 href={`/blog/${slug}`}
                 aria-label={`阅读 ${post.data.title}`}
-                class="text-xs font-medium text-[#75634F] dark:text-[#8E939E] group-hover:text-[#B44A1F] dark:group-hover:text-[#E37E4E] transition-colors whitespace-nowrap shrink-0"
+                class="inline-flex items-center min-h-[2.75rem] px-1 -mx-1 text-xs font-medium text-[#75634F] dark:text-[#8E939E] group-hover:text-[#B44A1F] dark:group-hover:text-[#E37E4E] transition-colors whitespace-nowrap shrink-0"
               >
                 阅读 →
               </a>
@@ -154,7 +154,7 @@ const sortedPosts = [...allPosts].sort(
   </section>
 
   <!-- Minimalist Site Note -->
-  <section class="max-w-5xl mx-auto px-6 sm:px-10 pt-2 pb-8">
+  <section class="max-w-5xl mx-auto px-4 sm:px-10 pt-2 pb-8">
     <hr class="hibit-divider mb-10" />
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
       <div class="space-y-1.5 max-w-xl">

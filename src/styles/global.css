@@ -25,6 +25,12 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* 移动端横向滚动保险：万一某处内容稍宽，页面本身不跟着左右晃；
+     用 clip 而不是 hidden，不会破坏吸顶（sticky）目录等定位。 */
+  body {
+    overflow-x: clip;
+  }
+
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
     font-synthesis: none;
@@ -575,9 +581,20 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
   header button {
     min-height: 2.75rem;
   }
+  /* 页脚的篝火/主题按钮原来只有约 28px 高，手指很难点准，统一抬到 44px */
+  footer button {
+    min-height: 2.75rem;
+  }
   .mobile-drawer {
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  /* 正文里的链接、代码等长词不断行会把页面撑宽，允许在词内断行 */
+  .hearth-prose {
+    overflow-wrap: break-word;
+  }
+  .hearth-prose a {
+    overflow-wrap: anywhere;
   }
 }
 @media (max-width: 380px) {
@@ -586,7 +603,8 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
   }
 }
 
-/* 移动端目录里的列表样式（与桌面端边栏目录同一份标题列表） */
+/* 移动端目录里的列表样式（与桌面端边栏目录同一份标题列表）。
+   链接上下留白加大到 10px，整行点按高度约 40px 以上，手指好点。 */
 .toc {
   list-style: none;
   margin: 0;
@@ -603,7 +621,7 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
   display: block;
   color: #5C4E3E;
   line-height: 1.4;
-  padding: 0.25rem 0;
+  padding: 0.625rem 0;
 }
 .dark .toc a {
   color: #989EA9;

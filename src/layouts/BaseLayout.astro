@@ -132,7 +132,7 @@ function isActive(href: string, path: string): boolean {
     <!-- Minimal 3-zone Top Bar -->
     <header class="border-b border-[#2A2018]/10 dark:border-white/10 bg-[#F5EFE2] dark:bg-[#101216]">
       <!-- 1fr/auto/1fr 网格让导航在页眉内容列里居中；space-between 会让它向右偏半个站名宽度 -->
-      <div class="max-w-5xl mx-auto px-6 sm:px-10 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <div class="max-w-5xl mx-auto px-4 sm:px-10 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         <!-- Zone 1: Wordmark with crisp pixel star -->
         <a
           href="/"
@@ -169,14 +169,14 @@ function isActive(href: string, path: string): boolean {
         </nav>
 
         <!-- Zone 3: 只留移动端菜单按钮（写作台入口已隐藏，页面本身仍在 /write） -->
-        <div class="flex items-center gap-3 shrink-0">
+        <div class="flex items-center justify-end gap-3 shrink-0">
           <button
             id="mobile-menu-toggle"
             type="button"
             aria-label="打开导航菜单"
             aria-expanded="false"
             aria-controls="mobile-nav-drawer"
-            class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border border-[#2A2018]/12 dark:border-white/12 text-[#2A2018] dark:text-[#E8E6E1]"
+            class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-md border border-[#2A2018]/12 dark:border-white/12 text-[#2A2018] dark:text-[#E8E6E1]"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <line x1="4" y1="7" x2="20" y2="7" />
@@ -189,7 +189,7 @@ function isActive(href: string, path: string): boolean {
 
       <div
         id="mobile-nav-drawer"
-        class="mobile-drawer md:hidden border-t border-[#2A2018]/8 dark:border-white/8 bg-[#F5EFE2] dark:bg-[#101216] px-6 py-4"
+        class="mobile-drawer md:hidden border-t border-[#2A2018]/8 dark:border-white/8 bg-[#F5EFE2] dark:bg-[#101216] px-4 py-4"
       >
         <nav aria-label="移动端导航" class="flex flex-row items-stretch">
           {
@@ -222,7 +222,7 @@ function isActive(href: string, path: string): boolean {
 
     <!-- Minimalist Footer -->
     <footer class="border-t border-[#2A2018]/8 dark:border-white/8 mt-24">
-      <div class="max-w-5xl mx-auto px-6 sm:px-10 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      <div class="max-w-5xl mx-auto px-4 sm:px-10 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <p class="text-xs text-[#75634F] dark:text-[#8E939E]">
           © 2026 SakuraiHanabi · 基于 Astro 静态构建
         </p>
