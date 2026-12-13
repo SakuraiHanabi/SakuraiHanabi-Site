@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArticleReaderTools from '../../components/ArticleReaderTools';
+import CommentBoard from '../../components/CommentBoard';
 import { estimateReadingMinutes, formatIsoDate } from '../../utils/blog';
 
 export async function getStaticPaths() {
@@ -141,6 +142,9 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
             }
           </div>
         </nav>
+
+        {/* 读者留言：用文章 slug 作 postId，默认标题/副标题/占位文案 */}
+        <CommentBoard client:load postId={slug} />
       </div>
 
       {/* Sidebar: Table of Contents & Post Info */}

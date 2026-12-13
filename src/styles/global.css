@@ -638,3 +638,27 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
 .dark .toc-mobile summary {
   color: #F2F0EB;
 }
+
+/* 留言框高度与滚动条克制样式：限制最小/最大拖拽范围，并匹配浅色/深色滚动条与拖拽角标 */
+.hearth-textarea {
+  color-scheme: light;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(117, 99, 79, 0.38) transparent;
+}
+.dark .hearth-textarea {
+  color-scheme: dark;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+.hearth-textarea::-webkit-scrollbar {
+  width: 6px;
+}
+.hearth-textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+.hearth-textarea::-webkit-scrollbar-thumb {
+  background: rgba(117, 99, 79, 0.35);
+  border-radius: 2px;
+}
+.dark .hearth-textarea::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+}

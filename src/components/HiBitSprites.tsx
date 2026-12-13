@@ -167,3 +167,26 @@ export function PixelBranchIcon({ className = 'w-3.5 h-3.5' }: SpriteProps) {
     </svg>
   );
 }
+
+export function PixelMessageIcon({ className = 'w-4 h-4' }: SpriteProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      shapeRendering="crispEdges"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="2" y="3" width="12" height="1" fill="currentColor" />
+      <rect x="1" y="4" width="1" height="7" fill="currentColor" />
+      <rect x="14" y="4" width="1" height="7" fill="currentColor" />
+      <rect x="2" y="11" width="3" height="1" fill="currentColor" />
+      <rect x="7" y="11" width="7" height="1" fill="currentColor" />
+      <rect x="4" y="12" width="1" height="2" fill="currentColor" />
+      <rect x="5" y="13" width="1" height="1" fill="currentColor" />
+      <rect x="6" y="12" width="1" height="1" fill="currentColor" />
+      <rect x="4" y="6" width="2" height="2" fill="#C25224" />
+      <rect x="7" y="6" width="2" height="2" fill="#E37E4E" />
+      <rect x="10" y="6" width="2" height="2" fill="#F2B866" />
+    </svg>
+  );
+}
