@@ -1,6 +1,19 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import MarkdownWorkbench from '../components/MarkdownWorkbench';
+import { formatIsoDate } from '../utils/blog';
+
+// 已发布文章列表（构建时从仓库文章里取，传给写作台的“改已发布文章”用）
+const entries = await getCollection('blog');
+const publishedPosts = [...entries]
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .map((entry) => ({
+    slug: entry.id.replace(/\.md$/, ''),
+    title: entry.data.title,
+    category: entry.data.category,
+    pubDate: formatIsoDate(entry.data.pubDate),
+  }));
 ---
 
 <BaseLayout
@@ -21,6 +34,6 @@ import MarkdownWorkbench from '../components/MarkdownWorkbench';
       </p>
     </header>
 
-    <MarkdownWorkbench client:load />
+    <MarkdownWorkbench client:load publishedPosts={publishedPosts} />
   </section>
 </BaseLayout>
