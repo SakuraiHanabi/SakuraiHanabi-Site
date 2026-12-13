@@ -1,6 +1,8 @@
 // 评论接口：POST /api/comments（提交）、GET /api/comments?post=文章id（读已通过的）
 // 规则：访客不用登录；评论默认 pending（先审后发），公开列表只返回 approved 的
 // 限速：同一 IP 同一文章 60 秒内只能发一条；昵称最多 20 字，内容 1-500 字
+// 缓存：公开评论列表故意不走计数缓存，每次都查数据库，
+// 避免 Hana 审核通过后访客还要等缓存过期才看得到新评论。
 import { json, dbMissing, validPostId, clientIp, ipHash, verifyTurnstile } from "./_lib.js";
 
 // 读公开评论：只返回已通过审核的，按时间倒序，最多 50 条

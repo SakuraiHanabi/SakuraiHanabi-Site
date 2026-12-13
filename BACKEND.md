@@ -3,6 +3,7 @@
 > 状态（2026-12-13）：后端代码已写好并随 Pages 一起部署，但 **D1 数据库还没建**，接口目前会返回“数据库未绑定”。
 > 原因：仓库里 vault 的 Cloudflare token 只有 Workers AI 权限，建 D1 返回 401、读 Pages 项目返回 403，建不了库也绑不了。
 > 需要在 Cloudflare 控制台手动做完下面“首次搭建”三步，后端才能真正工作。
+> 2026-12-13 晚新增：访问量接口（POST /api/view、GET /api/views），点赞数和访问量加了 60 秒缓存优化；views 表已要求浏览器在建库时一并创建。
 
 ## 架构
 
@@ -11,7 +12,9 @@
 - 后端：Pages Functions，代码在 `functions/api/`，不改 `index.html`
 - 绑定：D1 在 Pages 项目里绑定，变量名固定为 `DB`
 - 规则：访客不用登录；点赞同一 IP 同一文章 24 小时限一次（只存 IP 哈希，不存明文 IP）；
-  评论默认 `pending` 先审后发，公开列表只返回 `approved`；评论同一 IP 同一文章 60 秒限一条
+  评论默认 `pending` 先审后发，公开列表只返回 `approved`；评论同一 IP 同一文章 60 秒限一条；
+  访问量同一 IP 同一文章 24 小时只记一次，刷新不重复计数；
+  点赞数和访问量有 60 秒缓存（见“缓存优化”），评论公开列表不缓存，审核通过后立刻能看到
 
 ## 首次搭建（控制台手动操作）
 
@@ -40,6 +43,15 @@ CREATE TABLE IF NOT EXISTS comments (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_comments_post_status ON comments (post_id, status, created_at);
+
+-- 访问量：每条访问记一行，用 IP 哈希做 24 小时去重；访问量 = 按 post_id 计数
+CREATE TABLE IF NOT EXISTS views (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  post_id TEXT NOT NULL,
+  ip_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_views_post_ip ON views (post_id, ip_hash, created_at);
 ```
 
 ## 接口
@@ -47,17 +59,28 @@ CREATE INDEX IF NOT EXISTS idx_comments_post_status ON comments (post_id, status
 | 接口 | 方法 | 说明 |
 | --- | --- | --- |
 | `/api/like` | POST | 请求体 `{"post_id": "文章id"}`；24 小时内重复点赞返回当前赞数，不增加 |
-| `/api/likes?post=文章id` | GET | 返回该文章当前赞数 |
+| `/api/likes?post=文章id` | GET | 返回该文章当前赞数（60 秒缓存） |
+| `/api/view` | POST | 请求体 `{"post_id": "文章id"}`；同一 IP 同一文章 24 小时内只记一次，重复返回当前访问量，不增加；返回 `counted: true/false` |
+| `/api/views?post=文章id` | GET | 返回该文章当前访问量（60 秒缓存） |
 | `/api/comments` | POST | 请求体 `{"post_id", "nickname", "content", "turnstile_token"（可选）}`；成功后状态为 pending，不公开 |
-| `/api/comments?post=文章id` | GET | 只返回已通过审核的评论，最新在前，最多 50 条 |
+| `/api/comments?post=文章id` | GET | 只返回已通过审核的评论，最新在前，最多 50 条（不缓存） |
 
 所有接口都返回 JSON，错误也有中文提示，例如：
 
 ```json
 {"ok": false, "error": "数据库未绑定，请先在 Cloudflare 控制台创建并绑定 D1 数据库"}
 {"ok": true, "post_id": "post-1", "count": 3, "liked": true}
+{"ok": true, "post_id": "post-1", "count": 5, "counted": true}
 {"ok": true, "id": 7, "message": "评论已提交，等待审核后显示"}
 ```
+
+## 缓存优化（点赞数、访问量）
+
+- 实现位置：`functions/api/_lib.js` 里的 `getCachedCount / setCachedCount / invalidateCachedCount / getCount`，用 Cloudflare Cache API（`caches.default`）。
+- 规则：GET `/api/likes`、GET `/api/views` 先读缓存，命中直接返回，不查数据库；缓存键是“种类 + 文章 id”，有效期 60 秒（`Cache-Control: public, max-age=60`）。
+- 失效逻辑：POST `/api/like`、POST `/api/view` 写成功后，立刻删掉该文章的旧缓存并写入新数字，所以写完马上读就是最新数，不用等 60 秒过期。读多写少时缓存才真正省数据库查询。
+- 局限：Cache API 按边缘节点存，不同节点可能各有一份 60 秒内的旧数，访客看到的数字最多滞后 60 秒，可以接受；缓存读写失败时自动回落到直接查数据库，不影响接口正常工作。
+- 评论公开列表故意不缓存：每次都查数据库，避免 Hana 审核通过后访客还要等才看得到新评论。
 
 ## Hana 审核操作（查 pending、批准、拒绝）
 
@@ -79,6 +102,9 @@ DELETE FROM comments WHERE id = 7;
 
 -- 5. 查某篇文章的赞数
 SELECT COUNT(*) AS count FROM likes WHERE post_id = 'post-1';
+
+-- 6. 查某篇文章的访问量
+SELECT COUNT(*) AS count FROM views WHERE post_id = 'post-1';
 ```
 
 有新评论时需要通知 Hana 去审核：评论功能本身不发通知，需另接通知（定时查库或 Worker 发 webhook），目前未接。
@@ -93,7 +119,8 @@ SELECT COUNT(*) AS count FROM likes WHERE post_id = 'post-1';
 
 ## 还没做的事
 
-- [ ] D1 数据库创建 + 建表 + 绑定到 Pages（需控制台手动操作，见上）
-- [ ] 前端接按钮/评论框（`index.html` 目前没动，点赞和评论框还没接接口）
+- [ ] D1 数据库创建 + 建表（likes、comments、views 三张表）+ 绑定到 Pages（需控制台手动操作，见上；浏览器正在做）
+- [ ] 绑定完成后重新实测全部接口：点赞、访问量（两次记一次）、评论提交与审核
+- [ ] 前端接按钮/评论框/访问量统计（`index.html` 目前没动，点赞和评论框还没接接口）
 - [ ] Turnstile 建站点 + 配 secret
 - [ ] 新评论通知 Hana 去审核（定时查库或 webhook）

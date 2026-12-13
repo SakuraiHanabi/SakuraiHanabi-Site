@@ -1,5 +1,7 @@
 // 查赞数接口：GET /api/likes?post=文章id
-import { json, dbMissing, validPostId } from "./_lib.js";
+// 优化：赞数走 60 秒缓存（见 _lib.js），命中直接返回，不查数据库；
+// 点赞成功后缓存会立刻刷新，所以写完马上读也是最新数。
+import { json, dbMissing, validPostId, getCount } from "./_lib.js";
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -10,11 +12,8 @@ export async function onRequestGet(context) {
     return json({ ok: false, error: "文章 id 不合法" }, 400);
   }
 
-  const row = await env.DB.prepare(
-    "SELECT COUNT(*) AS count FROM likes WHERE post_id = ?"
-  ).bind(postId).first();
-
-  return json({ ok: true, post_id: postId, count: row ? row.count : 0 });
+  const count = await getCount(env, "likes", postId, "likes");
+  return json({ ok: true, post_id: postId, count });
 }
 
 export async function onRequest(context) {

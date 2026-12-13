@@ -1,7 +1,8 @@
 // 点赞接口：POST /api/like
 // 规则：同一 IP 同一文章 24 小时内只能点一次；重复点赞返回当前赞数，不增加
 // 只存 IP 的 SHA-256 哈希，不存明文 IP
-import { json, dbMissing, validPostId, clientIp, ipHash } from "./_lib.js";
+// 缓存：点赞成功后刷新该文章的赞数缓存；重复点赞直接读缓存里的赞数
+import { json, dbMissing, validPostId, clientIp, ipHash, getCount, setCachedCount, invalidateCachedCount } from "./_lib.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -27,10 +28,8 @@ export async function onRequestPost(context) {
      ORDER BY created_at DESC LIMIT 1`
   ).bind(postId, hash).first();
   if (last && Date.now() - new Date(last.created_at + "Z").getTime() < 24 * 60 * 60 * 1000) {
-    const row = await env.DB.prepare(
-      "SELECT COUNT(*) AS count FROM likes WHERE post_id = ?"
-    ).bind(postId).first();
-    return json({ ok: true, post_id: postId, count: row ? row.count : 0, liked: false, message: "24 小时内已经点过赞了" });
+    const count = await getCount(env, "likes", postId, "likes");
+    return json({ ok: true, post_id: postId, count, liked: false, message: "24 小时内已经点过赞了" });
   }
 
   // 没点过：记一条点赞（只存 IP 哈希），赞数 +1
@@ -39,10 +38,14 @@ export async function onRequestPost(context) {
     "INSERT INTO likes (post_id, ip_hash, created_at) VALUES (?, ?, ?)"
   ).bind(postId, hash, now).run();
 
+  // 写成功后先失效旧缓存，再写新数：之后读到的赞数立刻就是最新值，不用等 60 秒过期
+  await invalidateCachedCount("likes", postId);
   const row = await env.DB.prepare(
     "SELECT COUNT(*) AS count FROM likes WHERE post_id = ?"
   ).bind(postId).first();
-  return json({ ok: true, post_id: postId, count: row ? row.count : 1, liked: true });
+  const count = row ? row.count : 1;
+  await setCachedCount("likes", postId, count);
+  return json({ ok: true, post_id: postId, count, liked: true });
 }
 
 export async function onRequest(context) {
