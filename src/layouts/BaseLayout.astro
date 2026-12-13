@@ -174,8 +174,8 @@ function isActive(href: string, path: string): boolean {
          导航自身的字和图标保持清晰；底下只有一条很淡的 1px 分割线，无阴影；
          浅色用暖奶油半透明，深色用深色半透明 -->
     <header class="sticky top-0 z-50 border-b border-[#2A2018]/8 dark:border-white/8 bg-[#F5EFE2]/80 dark:bg-[#101216]/80 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]">
-      <!-- 1fr/auto/1fr 网格让导航在页眉内容列里居中；space-between 会让它向右偏半个站名宽度 -->
-      <div class="max-w-5xl mx-auto px-4 sm:px-10 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <!-- 手机端两列（Logo 占 1fr、汉堡 auto 贴右边缘）；桌面端 1fr/auto/1fr 网格让导航在页眉内容列里居中；space-between 会让它向右偏半个站名宽度 -->
+      <div class="max-w-5xl mx-auto px-4 sm:px-10 h-16 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-4">
         <!-- Zone 1: Wordmark with crisp pixel star -->
         <a
           href="/"
