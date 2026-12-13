@@ -353,13 +353,13 @@
   display: none;
   position: absolute;
   top: calc(100% + 0.5rem);
-  /* 面板收窄：左右各留 2.5rem 空白，像一张居中卡片，不要占满整行 */
-  left: 2.5rem;
-  right: 2.5rem;
+  /* 跟 CitrusGrid 源码一样：宽 176px（w-44），靠右贴着汉堡按钮那一侧，贴在页眉下方 */
+  width: 176px;
+  right: 1rem;
   z-index: 60;
   padding: 0.375rem;
   border: 1px solid rgb(42 32 24 / 0.1);
-  border-radius: 1rem;
+  border-radius: 0.5rem;
   background: #fffdf8;
   box-shadow:
     0 12px 32px rgb(42 32 24 / 0.12),
