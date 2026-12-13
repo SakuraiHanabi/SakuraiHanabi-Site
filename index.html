@@ -1,0 +1,1615 @@
+<!doctype html>
+<html lang="zh-CN" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="data:," />
+<title>SakuraiHanabi · 个人博客</title>
+<meta name="description" content="SakuraiHanabi 的极简个人博客 —— 基于 Astro 与 Markdown，融合 Hi-Bit 像素美学与探索随笔。" />
+<script>
+/* Load the Fusion Pixel webfont from its bytes via fetch + FontFace,
+   not a CSS @font-face url(): the desktop web preview rewrites CSS asset
+   urls to a placeholder image and native font-url loading bypasses its
+   asset channel, so headings/nav fell back to a non-pixel font there
+   (mobile was unaffected). fetch() resolves the local asset on both,
+   the same way the page's images load. */
+(function(){
+  var FONT_URL='font.woff2';
+  function addFace(source){
+    var face=new FontFace('Fusion Pixel',source,
+      {weight:'400 700',style:'normal',display:'swap'});
+    document.fonts.add(face);
+    return face.load();
+  }
+  function loadPixelFont(attempt){
+    fetch(FONT_URL)
+      .then(function(r){ if(!r.ok) throw new Error('font '+r.status); return r.arrayBuffer(); })
+      .then(function(buf){ return addFace(buf); })
+      .catch(function(){ return addFace("url('"+FONT_URL+"') format('woff2')"); })
+      .catch(function(){
+        if(attempt<2){ setTimeout(function(){ loadPixelFont(attempt+1); },1200); }
+      });
+  }
+  try{ loadPixelFont(0); }catch(e){ /* CSS mono stack remains as fallback */ }
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* 'Fusion Pixel' is registered by the FontFace script in <head> (see there). */
+:root{
+  --font-display:'Fusion Pixel','JetBrains Mono',ui-monospace,monospace;
+  --font-pixel:'Fusion Pixel','JetBrains Mono',ui-monospace,monospace;
+  --font-sans:'JetBrains Mono','Noto Sans SC',-apple-system,BlinkMacSystemFont,sans-serif;
+  --font-code:'JetBrains Mono','Noto Sans SC',ui-monospace,monospace;
+  /* light mode: warm rice-white / cream instead of near-white, so it is
+     gentler on the eyes; header, drawer and footer all sit on --bg, and
+     cards/buttons/inputs are warm off-whites a step lighter than it.
+     Ink is a warm dark brown and accent/teal are deepened a touch so
+     small text keeps its contrast on the cream. */
+  --bg:#F5EFE2; --ink:#2A2018; --heading:#2A2018; --muted:#75634F; --secondary:#5C4E3E;
+  --accent:#B44A1F; --nav-block:#E66231; --line:rgba(74,56,38,.14); --line-soft:rgba(74,56,38,.10);
+  --card:rgba(255,251,240,.62); --btn-bg:#FBF6EA; --input-bg:#FFFBF1;
+  --board:#EDE3D0; --node-bg:rgba(255,251,241,.94); --node-selected:#FFFBF1;
+  --frame-border:rgba(58,42,28,.78); --frame-shadow:4px 4px 0 rgba(74,56,38,.16);
+  --card-border:rgba(74,56,38,.20); --card-shadow:3px 3px 0 rgba(74,56,38,.08);
+  --btn-border:#2A2018; --btn-shadow:3px 3px 0 rgba(74,56,38,.24);
+  --primary-bg:#2A2018; --primary-ink:#F7F1E3;
+  --teal:#287068;
+}
+html.dark{
+  --bg:#101216; --ink:#E8E6E1; --heading:#F2F0EB; --muted:#8E939E; --secondary:#989EA9;
+  --accent:#E37E4E; --line:rgba(255,255,255,.10); --line-soft:rgba(255,255,255,.08);
+  --card:#14171D; --btn-bg:#161920; --input-bg:#14171D;
+  --board:#14171D; --node-bg:#14171D; --node-selected:#1B1F28;
+  --frame-border:rgba(242,240,235,.28); --frame-shadow:4px 4px 0 rgba(0,0,0,.65);
+  --card-border:rgba(255,255,255,.14); --card-shadow:3px 3px 0 rgba(0,0,0,.45);
+  --btn-border:rgba(242,240,235,.36); --btn-shadow:3px 3px 0 rgba(0,0,0,.65);
+  --primary-bg:#F2F0EB; --primary-ink:#101216;
+  --teal:#65C4BB;
+}
+/* theme switch gradient: .theme-anim exists only for the ~1000ms around a
+   light/dark toggle (added/removed in toggleTheme), so every color-bearing
+   property — page background, text, cards, nav, borders, shadows, icon
+   fill/stroke — eases to the new palette instead of snapping. It is not a
+   permanent transition: outside that window hover/flip timings are untouched,
+   and first paint never animates. Only color-class properties are listed —
+   transform/opacity are deliberately absent and no transition-delay is
+   forced — and the nav flip layers (.nav-board/.nav-icon/.nav-label) are
+   excluded outright, so a flip caught mid-toggle keeps its own 500ms board
+   timing and the icon/label fade delays instead of being stretched to
+   1000ms with the delay cleared. (The board's orange and the label's white
+   are the same in both themes, and the icon inherits the nav item's
+   transitioning color, so excluding them loses no color gradient.) */
+html.theme-anim,
+html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label),
+html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::before,
+html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after{
+  transition-property:background-color,border-color,color,box-shadow,fill,stroke,outline-color,text-decoration-color,caret-color!important;
+  transition-duration:1000ms!important;
+  transition-timing-function:cubic-bezier(.4,0,.2,1)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html.theme-anim,
+  html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label),
+  html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::before,
+  html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after{
+    transition-duration:.001ms!important}
+}
+*{box-sizing:border-box}
+html{font-family:var(--font-sans);scroll-behavior:smooth;-webkit-font-smoothing:antialiased;background:var(--bg);overflow-x:clip}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);overflow-x:clip;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+img{max-width:100%}
+a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+::selection{background:rgba(194,82,36,.15);color:var(--accent)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:2.25rem}
+input,select,textarea{font:inherit;min-height:2.25rem}
+h1,h2,h3,.font-display{font-family:var(--font-display);font-synthesis:none;text-wrap:balance;letter-spacing:.01em;margin:0;overflow-wrap:break-word}
+header.site,footer.site,.hibit-btn,.font-mono,.font-pixel{font-family:var(--font-pixel);font-synthesis:none}
+code,pre{font-family:var(--font-code)}
+.pixelated{image-rendering:pixelated}
+.tabular{font-variant-numeric:tabular-nums}
+.wrap{max-width:64rem;margin:0 auto;padding-left:1.5rem;padding-right:1.5rem;width:100%}
+@media(min-width:640px){.wrap{padding-left:2.5rem;padding-right:2.5rem}}
+.hibit-frame{border:1.5px solid var(--frame-border);border-radius:2px;box-shadow:var(--frame-shadow);overflow:hidden}
+.hibit-card{border:1px solid var(--card-border);border-radius:2px;box-shadow:var(--card-shadow)}
+.hibit-btn{display:inline-flex;align-items:center;gap:.375rem;border:1.5px solid var(--btn-border);border-radius:2px;
+  box-shadow:var(--btn-shadow);transition:transform 120ms steps(2,end),box-shadow 120ms steps(2,end),background-color 150ms ease,color 150ms ease,border-color 150ms ease}
+.hibit-btn:hover{transform:translate(1px,1px);box-shadow:2px 2px 0 rgba(194,82,36,.35)}
+.hibit-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(194,82,36,.35)}
+.hibit-divider{height:1px;border:0;margin:0;background-image:linear-gradient(to right,rgba(74,56,38,.22) 2px,transparent 2px);background-size:6px 1px;background-repeat:repeat-x}
+html.dark .hibit-divider{background-image:linear-gradient(to right,rgba(255,255,255,.18) 2px,transparent 2px)}
+.btn-primary{background:var(--primary-bg);color:var(--primary-ink);padding:.625rem 1.25rem;font-size:.875rem;font-weight:500;white-space:nowrap}
+.btn-primary:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-ghost{background:var(--btn-bg);color:var(--ink);padding:.5rem .875rem;font-size:.875rem;font-weight:500;white-space:nowrap}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+/* header */
+header.site{border-bottom:1px solid var(--line);background:var(--bg)}
+/* 1fr/auto/1fr grid keeps the nav centered in the header content column;
+   space-between pushed it right by half the wordmark width */
+.header-in{height:4rem;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:1rem}
+.wordmark{grid-column:1;justify-self:start;display:inline-flex;align-items:center;gap:.5rem;font-family:var(--font-display);font-size:1.125rem;font-weight:500;letter-spacing:-.01em;color:var(--heading);white-space:nowrap;flex-shrink:0;padding:.5rem 0}
+.wordmark:hover{color:var(--accent)}
+/* nav, CitrusGrid's own structure: each item is a fixed-width slot holding
+   two separate layers, so nothing ever moves sideways. The cover layer is
+   .nav-clip (the clipping box) wrapping .nav-board (the empty orange
+   board); the foreground layer is .nav-content holding .nav-icon and
+   .nav-label. At rest the board is folded up edge-on against the top edge,
+   hidden inside the clip, and only the icon shows. On hover / focus /
+   current page the board flips down around its top hinge, while the
+   content layer above it never transforms — the white label stays upright
+   and simply replaces the icon as the board lands. */
+nav.main{display:none;grid-column:2;justify-self:center;align-items:flex-start;align-self:stretch}
+@media(min-width:768px){nav.main{display:flex}}
+nav.main a.nav-item{position:relative;isolation:isolate;display:flex;align-items:center;
+  white-space:nowrap;flex:0 0 3.75rem;width:3.75rem;height:100%;padding:0;
+  font-size:.9rem;font-weight:500;color:var(--heading);border-radius:0}
+/* cover layer: the clip crops the board to the slot, so the folded board
+   and its perspective overshoot mid-flip never leak outside the item */
+.nav-clip{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.nav-board{position:absolute;inset:0;display:block;background:var(--nav-block);
+  transform-origin:50% 0;transform:perspective(360px) rotateX(90deg);
+  backface-visibility:hidden;will-change:transform;
+  transition:transform 500ms cubic-bezier(.25,.8,.35,1)}
+/* foreground layer: icon and label stacked in the same centered cell,
+   upright at all times, never resized, never rotated with the board */
+nav.main .nav-content{position:absolute;inset:0;z-index:2;pointer-events:none;
+  display:grid;place-items:center}
+nav.main .nav-icon,nav.main .nav-label{grid-area:1/1}
+.nav-icon{display:inline-flex;width:1.25rem;flex-shrink:0}
+.nav-icon svg{width:1.25rem;height:1.25rem;flex-shrink:0;display:block}
+nav.main .nav-icon{width:auto;align-items:center;justify-content:center;
+  opacity:1;transition:opacity 270ms ease 140ms}
+/* label inside the orange tab uses a regular sans, not the pixel font */
+.nav-label{white-space:nowrap;
+  font-family:'Noto Sans SC',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-weight:500;letter-spacing:.02em}
+nav.main .nav-label{color:#fff;opacity:0;transition:opacity 200ms ease}
+/* hover, focus, press and current page all land in the identical state:
+   board fully down, icon swapped for the upright white label. The label
+   fades in late in the flip, once the board covers the center; on the
+   way out it leaves first and the icon returns as the board lifts. */
+nav.main a.nav-item:hover .nav-board,nav.main a.nav-item:focus-visible .nav-board,
+nav.main a.nav-item.active .nav-board,nav.main a.nav-item:active .nav-board{
+  transform:perspective(360px) rotateX(0deg)}
+nav.main a.nav-item:hover .nav-icon,nav.main a.nav-item:focus-visible .nav-icon,
+nav.main a.nav-item.active .nav-icon,nav.main a.nav-item:active .nav-icon{
+  opacity:0;transition:opacity 160ms ease}
+nav.main a.nav-item:hover .nav-label,nav.main a.nav-item:focus-visible .nav-label,
+nav.main a.nav-item.active .nav-label,nav.main a.nav-item:active .nav-label{
+  opacity:1;transition:opacity 320ms ease 180ms}
+nav.main a.nav-item:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.header-actions{grid-column:3;justify-self:end;display:flex;align-items:center;gap:.75rem;flex-shrink:0}
+.write-btn{font-size:.75rem;padding:.375rem .875rem}
+@media(min-width:640px){.write-btn{font-size:.875rem}}
+.menu-btn{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:.375rem;border:1px solid var(--line);color:var(--ink)}
+@media(min-width:768px){.menu-btn{display:none}}
+/* drawer is a row of tabs hanging flush from the header's bottom edge,
+   same tab shape as desktop — not full-row rounded blocks */
+.mobile-drawer{display:none;border-top:1px solid var(--line-soft);background:var(--bg);padding:0 1.5rem 1rem}
+.mobile-drawer.open{display:block}
+@media(min-width:768px){.mobile-drawer{display:none!important}}
+.mobile-drawer nav{display:flex;flex-direction:row;align-items:stretch}
+.mobile-drawer a.nav-item{position:relative;isolation:isolate;flex:1 1 0;display:flex;align-items:center;justify-content:center;
+  min-height:3.25rem;padding:.75rem .375rem;border-radius:0;font-size:.875rem;font-weight:500;color:var(--heading);
+  transition:color 150ms ease}
+/* drawer uses the same clip/board/content layers: the board flips down
+   behind the content on the current page, icon + label stay visible
+   (no hover to swap them on touch) and turn white over the board */
+.mobile-drawer .nav-content{position:relative;z-index:2;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;gap:.375rem}
+.mobile-drawer .nav-icon{width:1.125rem}
+.mobile-drawer .nav-icon svg{width:1.125rem;height:1.125rem}
+.mobile-drawer a.nav-item:hover .nav-board,.mobile-drawer a.nav-item:focus-visible .nav-board,
+.mobile-drawer a.nav-item.active .nav-board,.mobile-drawer a.nav-item:active .nav-board{
+  transform:perspective(360px) rotateX(0deg)}
+.mobile-drawer a.nav-item:hover,.mobile-drawer a.nav-item.active,.mobile-drawer a.nav-item:active{color:#fff}
+.mobile-drawer a.nav-item:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+main{flex:1;width:100%}
+
+/* footer */
+footer.site{border-top:1px solid var(--line-soft);margin-top:6rem}
+.footer-in{padding-top:2.5rem;padding-bottom:2.5rem;display:flex;flex-direction:column;gap:1.5rem}
+@media(min-width:640px){.footer-in{flex-direction:row;align-items:center;justify-content:space-between}}
+.footer-copy{font-size:.75rem;color:var(--muted);margin:0}
+.footer-links{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;font-size:.75rem;color:var(--muted)}
+.footer-links>a{white-space:nowrap;padding:.5rem 0}
+.footer-links>a:hover{color:var(--ink)}
+.footer-dot{opacity:.4}
+.pill-toggle{display:inline-flex;align-items:center;gap:.375rem;padding:.375rem .625rem;border-radius:2px;border:1px solid var(--card-border);color:var(--secondary);font-size:.75rem;white-space:nowrap;flex-shrink:0}
+.pill-toggle:hover{color:var(--heading)}
+.pill-toggle.on{border-color:var(--accent);color:var(--accent);background:rgba(194,82,36,.06)}
+
+/* home — full-screen hero */
+.hero-full{position:relative;min-height:calc(100svh - 4rem);display:flex;align-items:flex-end;overflow:hidden;background:#16181E;color:#FAF9F6;border-bottom:1px solid var(--line)}
+.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;display:block}
+.hero-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(14,11,10,.84) 0%,rgba(14,11,10,.56) 34%,rgba(14,11,10,.10) 62%,rgba(14,11,10,.16) 100%),linear-gradient(to right,rgba(14,11,10,.52),rgba(14,11,10,0) 65%)}
+.hero-in{position:relative;z-index:1;width:100%;padding-top:4rem;padding-bottom:6.25rem;display:flex;flex-direction:column;gap:1.5rem}
+.identity{display:flex;align-items:center;gap:.875rem}
+.avatar{width:3rem;height:3rem;background:#16181E;flex-shrink:0;border-color:rgba(250,249,246,.85);box-shadow:3px 3px 0 rgba(0,0,0,.4)}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.identity-name{font-weight:500;font-size:.875rem;color:#FAF9F6}
+.identity-sub{font-size:.75rem;color:rgba(250,249,246,.72);margin-top:.125rem}
+.hero-full h1{font-size:clamp(2.5rem,7.5vw,6.25rem);font-weight:500;letter-spacing:.01em;line-height:1.14;color:#FAF9F6;text-shadow:4px 4px 0 rgba(0,0,0,.38);animation:hero-rise 560ms steps(6,end) both}
+.hero-line{display:block}
+.hero-accent{color:#F2B866}
+@keyframes hero-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.hero-desc{font-size:.875rem;color:rgba(250,249,246,.88);line-height:1.75;max-width:34rem;margin:0}
+@media(min-width:640px){.hero-desc{font-size:1rem}}
+.hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem;padding-top:.25rem}
+.btn-hero{background:#FAF9F6;color:#171717;border-color:#FAF9F6;box-shadow:3px 3px 0 rgba(194,82,36,.9)}
+.btn-hero:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.text-link{font-size:.875rem;font-weight:500;color:var(--secondary);white-space:nowrap;padding:.5rem 0}
+.text-link:hover{color:var(--accent)}
+.text-link-light{color:#FAF9F6;text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(250,249,246,.45)}
+.text-link-light:hover{color:#F2B866}
+.hero-bg,.hero-shade,.hero-caption{pointer-events:none}
+.hero-caption{position:absolute;z-index:1;right:2.5rem;bottom:1.75rem;display:flex;align-items:center;gap:.5rem;font-size:11px;color:rgba(250,249,246,.75)}
+.scroll-cue{position:absolute;z-index:1;left:0;right:0;bottom:.875rem;margin:0 auto;width:max-content;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.5rem 1rem;font-size:11px;color:rgba(250,249,246,.88)}
+.scroll-cue:hover{color:#F2B866}
+.scroll-cue svg{animation:scroll-bob 1.6s steps(4,end) infinite}
+@keyframes scroll-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+@media(max-width:639px){
+  .hero-bg{object-position:38% center}
+  .hero-in{padding-top:3rem;padding-bottom:6.5rem;gap:1.25rem}
+  .hero-caption{display:none}
+}
+.section{padding-top:3.5rem;padding-bottom:3.5rem}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding-bottom:1.25rem}
+.section-head h2{font-size:1.25rem;font-weight:500;color:var(--heading)}
+@media(min-width:640px){.section-head h2{font-size:1.5rem}}
+.section-head a{font-size:.875rem;color:var(--muted);white-space:nowrap;padding:.5rem 0}
+.section-head a:hover{color:var(--accent)}
+.post-row{padding:1.75rem 0;display:flex;flex-direction:column;gap:1rem;border-bottom:1px solid var(--line-soft)}
+@media(min-width:640px){.post-row{flex-direction:row;align-items:baseline;gap:2rem}}
+.post-date{font-size:.75rem;color:var(--muted);width:7rem;flex-shrink:0}
+.post-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:.375rem}
+.post-main h3{font-size:1.25rem;font-weight:500;color:var(--heading)}
+@media(min-width:640px){.post-main h3{font-size:1.5rem}}
+.post-row:hover .post-main h3 a,.blog-row:hover h2 a{color:var(--accent)}
+.post-desc{font-size:.875rem;color:var(--secondary);line-height:1.7;max-width:42rem;margin:0}
+.post-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;font-size:.75rem;color:var(--muted)}
+.post-read{font-size:.75rem;font-weight:500;color:var(--muted);white-space:nowrap;flex-shrink:0;padding:.5rem 0}
+.post-row:hover .post-read{color:var(--accent)}
+.site-note{padding-top:.5rem;padding-bottom:2rem}
+.site-note .hibit-divider{margin-bottom:2.5rem}
+.site-note-in{display:flex;flex-direction:column;gap:1.5rem}
+@media(min-width:640px){.site-note-in{flex-direction:row;align-items:center;justify-content:space-between}}
+.site-note h2{font-size:1.125rem;font-weight:500;color:var(--heading);margin-bottom:.375rem}
+.site-note p{font-size:.875rem;color:var(--secondary);line-height:1.7;max-width:36rem;margin:0}
+.site-note-links{display:flex;align-items:center;gap:1rem;font-size:.875rem;flex-shrink:0}
+.site-note-links a{padding:.5rem 0;text-decoration:underline;text-underline-offset:4px}
+.site-note-links .accent{color:var(--accent)}
+
+/* page heads */
+.page{padding-top:3.5rem;padding-bottom:4rem}
+.page-head{max-width:36rem;margin-bottom:2.5rem}
+.eyebrow{font-size:.75rem;font-weight:500;color:var(--accent);margin:0 0 .625rem}
+.page-head h1{font-size:1.875rem;font-weight:500;color:var(--heading);margin-bottom:.625rem}
+@media(min-width:640px){.page-head h1{font-size:2.25rem}}
+.page-head p.sub{font-size:.875rem;color:var(--secondary);line-height:1.7;margin:0}
+.page-head code{font-size:.75rem;padding:.125rem .375rem;border-radius:.25rem;background:rgba(74,56,38,.05)}
+html.dark .page-head code{background:rgba(255,255,255,.1)}
+
+/* blog explorer */
+.toolbar{padding-bottom:1.5rem;border-bottom:1px solid var(--line-soft);margin-bottom:0}
+.search-box{max-width:28rem;margin-bottom:1.25rem}
+.field-label{display:block;font-size:.75rem;font-weight:500;color:var(--secondary);margin-bottom:.375rem}
+.search-field{position:relative}
+.search-field svg{position:absolute;left:.875rem;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.text-input{width:100%;padding:.5rem 1rem .5rem 2.5rem;font-size:.875rem;border-radius:2px;border:1px solid rgba(74,56,38,.18);background:var(--input-bg);color:var(--ink)}
+html.dark .text-input{border-color:rgba(255,255,255,.18)}
+.text-input::placeholder{color:#97836C}
+.text-input:focus,.plain-input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.filter-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;padding-top:.25rem}
+.cat-group{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.cat-btn{padding:.375rem .75rem;font-size:.75rem;font-weight:500;border-radius:2px;white-space:nowrap;border:1px solid rgba(74,56,38,.16);color:var(--secondary)}
+html.dark .cat-btn{border-color:rgba(255,255,255,.16)}
+.cat-btn:hover{border-color:var(--accent);color:var(--heading)}
+.cat-btn.active{background:var(--primary-bg);color:var(--primary-ink);border-color:var(--primary-bg)}
+.count-note{display:flex;align-items:center;gap:.75rem;font-size:.75rem;color:var(--muted)}
+.reset-btn{color:var(--accent);font-weight:500;padding:.5rem 0}
+.reset-btn:hover{text-decoration:underline}
+.blog-row{padding:1.75rem 0;display:flex;flex-direction:column;gap:1.5rem;border-bottom:1px solid var(--line-soft)}
+@media(min-width:768px){.blog-row{flex-direction:row;align-items:center;justify-content:space-between}}
+.blog-row .post-main{gap:.5rem}
+.blog-row h2{font-size:1.25rem;font-weight:500;color:var(--heading)}
+@media(min-width:640px){.blog-row h2{font-size:1.5rem}}
+.blog-row h2 button{text-align:left;font:inherit;color:inherit;padding:0;min-height:0}
+.blog-row h2 button:hover{text-decoration:underline}
+.cat-label{font-weight:500;color:var(--accent)}
+.local-label{font-weight:500;color:var(--teal)}
+.blog-side{display:flex;align-items:center;gap:1rem;flex-shrink:0}
+.thumb{width:7rem;height:5rem;background:#16181E;display:none}
+@media(min-width:640px){.thumb{display:block}}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.read-link{display:inline-flex;align-items:center;gap:.375rem;font-size:.75rem;font-weight:500;color:var(--muted);white-space:nowrap;padding:.5rem 0}
+.blog-row:hover .read-link{color:var(--accent)}
+.empty{padding:3.5rem 1.5rem;text-align:center;background:var(--card);margin-top:2rem}
+.empty h2{font-size:1.25rem;color:var(--heading);margin-bottom:.75rem}
+.empty p{font-size:.875rem;color:var(--secondary);margin:0 0 1rem}
+
+/* modal */
+.modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal{width:100%;max-width:48rem;max-height:85vh;overflow-y:auto;background:var(--bg);padding:1.5rem}
+@media(min-width:640px){.modal{padding:2rem}}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line);padding-bottom:1rem;margin-bottom:1.5rem}
+.modal-head h3{font-size:1.5rem;font-weight:500;color:var(--heading);margin-top:.375rem}
+.icon-btn{padding:.5rem;border-radius:.375rem;border:1px solid var(--line);display:inline-flex}
+.icon-btn:hover{background:rgba(74,56,38,.05)}
+.modal-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1rem}
+.export-text{width:100%;min-height:11rem;margin-top:1rem;padding:.875rem;font-family:var(--font-code);font-size:.8125rem;line-height:1.6;border:1px solid var(--card-border);border-radius:2px;background:var(--input-bg);color:var(--ink);resize:vertical}
+
+/* ship log */
+.ship-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}
+.ship-count{font-size:.75rem;color:var(--muted);margin:0}
+.ship-grid{display:grid;grid-template-columns:1fr;gap:1.5rem;align-items:stretch}
+@media(min-width:1024px){.ship-grid{grid-template-columns:repeat(12,1fr)}.ship-board-wrap{grid-column:span 8}.ship-inspector{grid-column:span 4}}
+.ship-board{position:relative;min-height:32rem;height:100%;background:var(--board);padding:1rem;overflow:hidden}
+@media(min-width:640px){.ship-board{min-height:26.25rem}}
+.ship-board svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--ink)}
+.ship-node{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:8.25rem;text-align:left;border-radius:2px;border:1px solid var(--card-border);padding:.625rem .75rem;background:var(--node-bg);box-shadow:2px 2px 0 rgba(74,56,38,.06);transition:border-color 150ms ease,opacity 150ms ease}
+@media(min-width:640px){.ship-node{max-width:12.5rem}}
+@media(max-width:639px){.ship-node.edge-r{transform:translate(-88%,-50%)}.ship-node.edge-l{transform:translate(-12%,-50%)}}
+.ship-node:hover{border-color:rgba(194,82,36,.6)}
+.ship-node.connected{border-color:rgba(194,82,36,.45);z-index:10}
+.ship-node.selected{z-index:20;background:var(--node-selected);border-color:var(--accent);box-shadow:3px 3px 0 rgba(194,82,36,.28)}
+.ship-node.dim{opacity:.35}
+.node-cat{display:flex;align-items:center;gap:.375rem;font-size:11px;color:var(--muted);margin-bottom:.25rem;white-space:nowrap;overflow:hidden}
+.node-dot{width:.375rem;height:.375rem;flex-shrink:0;display:inline-block}
+.node-title{font-size:.75rem;font-weight:500;color:var(--heading);line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media(min-width:640px){.node-title{font-size:.875rem;-webkit-line-clamp:2}}
+.ship-inspector{background:var(--card);padding:1.5rem;display:flex;flex-direction:column;justify-content:space-between;gap:1.5rem}
+.inspector-meta{display:flex;align-items:center;gap:.5rem;font-size:.75rem;color:var(--muted);margin-bottom:1rem}
+.ship-inspector h2{font-size:1.5rem;font-weight:500;color:var(--heading);margin-bottom:1rem}
+.ship-inspector .desc{font-size:.875rem;color:var(--secondary);line-height:1.7;margin:0}
+.related{padding-top:.75rem;margin-top:1.25rem;border-top:1px solid var(--line-soft)}
+.related-label{font-size:.75rem;font-weight:500;color:var(--secondary);margin-bottom:.5rem}
+.related button{display:block;width:100%;text-align:left;font-size:.75rem;padding:.625rem .75rem;border-radius:.375rem;border:1px solid var(--line);color:var(--ink);margin-bottom:.375rem}
+.related button:hover{border-color:var(--accent)}
+.read-full{justify-content:center;gap:.5rem;width:100%;padding:.625rem 1rem;font-size:.875rem;font-weight:500}
+
+/* article */
+.article{padding-top:3rem;padding-bottom:4rem}
+.article-head{max-width:48rem}
+.back-link{display:inline-flex;align-items:center;gap:.375rem;font-size:.75rem;font-weight:500;color:var(--muted);padding:.5rem 0;margin-bottom:1rem}
+.back-link:hover{color:var(--accent)}
+.article-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;font-size:.75rem;color:var(--muted);margin-bottom:1rem}
+.article h1{font-size:1.875rem;font-weight:500;letter-spacing:-.01em;line-height:1.18;color:var(--heading);margin-bottom:1rem}
+@media(min-width:640px){.article h1{font-size:3rem}}
+.article-lede{font-size:1rem;color:var(--secondary);line-height:1.7;margin:0}
+.cover{margin-top:2rem;background:#16181E;max-height:26.25rem}
+.cover img{width:100%;height:100%;max-height:26.25rem;object-fit:cover;display:block}
+.article-grid{margin-top:2.5rem;display:grid;grid-template-columns:1fr;gap:2.5rem;align-items:start}
+@media(min-width:1024px){.article-grid{grid-template-columns:repeat(12,1fr)}.article-body-col{grid-column:span 8}.article-side{grid-column:span 4;position:sticky;top:6rem}}
+.article-body-col{display:flex;flex-direction:column;gap:2rem;min-width:0}
+.reader-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;padding-top:1.5rem;border-top:1px solid var(--line-soft)}
+.reader-btn{gap:.5rem;padding:.5rem 1rem;font-size:.875rem;font-weight:500;background:var(--btn-bg);color:var(--ink)}
+.reader-btn:hover{border-color:var(--accent)}
+.reader-btn.liked{border-color:var(--accent);background:rgba(194,82,36,.1);color:var(--accent)}
+.reader-btn.bookmarked{border-color:var(--teal);background:rgba(46,125,117,.1);color:var(--teal)}
+.prev-next{padding-top:2rem;border-top:1px solid var(--line-soft);display:grid;grid-template-columns:1fr;gap:1rem}
+@media(min-width:640px){.prev-next{grid-template-columns:1fr 1fr}}
+.prev-next a{display:block;padding:1rem;background:var(--card)}
+.prev-next a:hover{border-color:var(--accent)}
+.prev-next .pn-label{font-size:.75rem;color:var(--muted);margin-bottom:.25rem}
+.prev-next .pn-title{font-weight:500;font-size:.875rem;color:var(--heading)}
+@media(min-width:640px){.pn-next{text-align:right}}
+.article-side{display:flex;flex-direction:column;gap:1.5rem}
+.side-card{background:var(--card);padding:1.25rem}
+.side-card h2,.side-title{font-family:var(--font-sans);font-size:.75rem;font-weight:500;color:var(--heading);margin-bottom:.75rem}
+.toc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem;font-size:.875rem}
+.toc li.sub{padding-left:.75rem}
+.toc button{text-align:left;color:var(--secondary);line-height:1.4;padding:.25rem 0;min-height:2rem}
+.toc button:hover{color:var(--accent)}
+.info-dl{margin:0;display:flex;flex-direction:column;gap:.5rem;font-size:.75rem;color:var(--secondary)}
+.info-dl .row{display:flex;justify-content:space-between;gap:.5rem}
+.info-dl dd{margin:0;color:var(--ink)}
+.side-link{padding-top:.75rem;margin-top:.75rem;border-top:1px solid var(--line-soft);font-size:.75rem}
+.side-link a{font-weight:500;color:var(--accent);padding:.5rem 0;display:inline-block}
+.side-link a:hover{text-decoration:underline}
+.progress-track{position:fixed;top:0;left:0;right:0;height:2px;z-index:50;pointer-events:none;background:transparent}
+.progress-bar{height:100%;background:var(--accent);transform-origin:left;transform:scaleX(0)}
+
+/* prose */
+.hearth-prose{font-family:var(--font-sans);font-size:.98rem;line-height:1.85;max-width:68ch;color:#33291E;overflow-wrap:break-word}
+html.dark .hearth-prose{color:#DDD8CE}
+.hearth-prose h1,.hearth-prose h2{font-family:var(--font-sans);font-size:1.45rem;font-weight:600;letter-spacing:-.01em;margin:2.5rem 0 .9rem;scroll-margin-top:5.5rem;color:var(--heading)}
+.hearth-prose h3,.hearth-prose h4{font-family:var(--font-sans);font-size:1.15rem;font-weight:600;letter-spacing:-.01em;margin:1.9rem 0 .65rem;scroll-margin-top:5.5rem;color:var(--heading)}
+.hearth-prose p{margin:0 0 1.3rem}
+.hearth-prose ul,.hearth-prose ol{margin:1.1rem 0 1.4rem 1.4rem;padding:0}
+.hearth-prose li{margin-bottom:.45rem}
+.hearth-prose li p{margin-bottom:.45rem}
+.hearth-prose a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.hearth-prose blockquote{margin:1.75rem 0;padding:1.1rem 1.4rem;border:1px solid rgba(74,56,38,.14);border-radius:2px;font-style:italic}
+html.dark .hearth-prose blockquote{border-color:rgba(255,255,255,.12)}
+.hearth-prose blockquote p:last-child{margin-bottom:0}
+.hearth-prose pre{margin:1.5rem 0;padding:1.15rem 1.35rem;border-radius:2px;background:#16181E;color:#E8E6E1;border:1px solid rgba(255,255,255,.08);overflow-x:auto;font-size:.875rem;line-height:1.65}
+.hearth-prose :not(pre)>code{padding:.12rem .38rem;border-radius:.25rem;font-size:.88em;background:rgba(74,56,38,.05)}
+html.dark .hearth-prose :not(pre)>code{background:rgba(255,255,255,.08)}
+.hearth-prose hr{margin:2.5rem 0;border:0;border-top:1px solid var(--line)}
+.preview-empty{font-size:.875rem;color:var(--muted);font-style:italic;margin:0}
+
+/* about */
+.about{max-width:48rem;padding-top:3.5rem;padding-bottom:4rem}
+.about-head{display:flex;flex-direction:column;gap:1.5rem;padding-bottom:2.5rem;border-bottom:1px solid var(--line-soft);margin-bottom:3rem}
+@media(min-width:640px){.about-head{flex-direction:row;align-items:center}}
+.about-avatar{width:6rem;height:6rem;background:#16181E;flex-shrink:0}
+.about-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.about-head h1{font-size:1.875rem;font-weight:500;color:var(--heading);margin-bottom:.5rem}
+.about-head p.bio{font-size:.875rem;color:var(--secondary);line-height:1.7;margin:0}
+.about-blocks{display:flex;flex-direction:column;gap:2rem;font-size:.875rem;color:var(--secondary);line-height:1.7}
+.about-blocks h2{font-size:1.25rem;font-weight:500;color:var(--heading);margin-bottom:.5rem}
+.about-blocks p{margin:0}
+.about-contact{padding-top:2rem;margin-top:3rem;border-top:1px solid var(--line-soft);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;font-size:.875rem}
+.about-contact .label{color:var(--muted)}
+.about-contact .links{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap}
+.about-contact a{padding:.5rem 0;text-decoration:underline;text-underline-offset:4px}
+.about-contact a.accent{color:var(--accent)}
+
+/* write */
+.meta-card{background:var(--card);padding:1.25rem;margin-bottom:1.5rem}
+@media(min-width:640px){.meta-card{padding:1.5rem}}
+.meta-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.meta-card-head h2{font-size:1rem;font-weight:500;color:var(--heading)}
+.template-btn{display:inline-flex;align-items:center;gap:.375rem;padding:.375rem .75rem;border-radius:2px;border:1px solid rgba(74,56,38,.16);font-size:.75rem;font-weight:500}
+html.dark .template-btn{border-color:rgba(255,255,255,.16)}
+.template-btn:hover{border-color:var(--accent)}
+.meta-grid{display:grid;grid-template-columns:1fr;gap:1rem}
+@media(min-width:768px){.meta-grid{grid-template-columns:repeat(12,1fr)}.meta-title{grid-column:span 5}.meta-desc{grid-column:span 5}.meta-cat{grid-column:span 2}}
+.plain-input{width:100%;padding:.5rem .875rem;font-size:.875rem;border-radius:.375rem;border:1px solid rgba(74,56,38,.12);background:var(--input-bg);color:var(--ink)}
+html.dark .plain-input{border-color:rgba(255,255,255,.12)}
+select.plain-input{padding-left:.75rem;padding-right:.75rem}
+.field-error{margin:.25rem 0 0;font-size:.75rem;color:var(--accent)}
+.editor-grid{display:grid;grid-template-columns:1fr;gap:1.5rem;align-items:stretch;margin-bottom:1.5rem}
+@media(min-width:1024px){.editor-grid{grid-template-columns:1fr 1fr}}
+.editor-card{display:flex;flex-direction:column;background:var(--card);padding:1.25rem}
+.editor-card.preview{padding:1.5rem;overflow-y:auto;max-height:32.5rem}
+.editor-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem}
+.editor-head .field-label{margin-bottom:0}
+.reading-note{font-size:.75rem;color:var(--muted)}
+textarea.md{flex:1;width:100%;padding:1rem;font-family:var(--font-code);font-size:.875rem;line-height:1.7;border-radius:2px;border:1px solid rgba(74,56,38,.16);background:var(--input-bg);color:var(--ink);resize:vertical;min-height:20rem}
+html.dark textarea.md{border-color:rgba(255,255,255,.16);background:#101216}
+.preview-head{display:flex;align-items:center;gap:.5rem;font-size:.75rem;font-weight:500;color:var(--secondary);padding-bottom:.75rem;margin-bottom:1rem;border-bottom:1px solid var(--line-soft)}
+.action-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+.action-group{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.status-msg{font-size:.875rem;font-weight:500;color:var(--teal);margin:0}
+.draft-box{padding-top:2rem;margin-top:2.5rem;border-top:1px solid var(--line-soft)}
+.draft-box-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.draft-box-head h2{font-size:1.25rem;font-weight:500;color:var(--heading)}
+.draft-count{font-size:.75rem;color:var(--muted)}
+.draft-empty{font-size:.875rem;color:var(--muted);margin:0}
+.draft-row{padding:1rem 0;display:flex;flex-direction:column;gap:1rem;border-bottom:1px solid var(--line-soft)}
+.draft-list{border-top:1px solid var(--line-soft)}
+@media(min-width:640px){.draft-row{flex-direction:row;align-items:center;justify-content:space-between}}
+.draft-title{font-weight:500;color:var(--heading)}
+.draft-actions{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
+.small-btn{padding:.375rem .75rem;border-radius:.375rem;border:1px solid rgba(74,56,38,.15);font-size:.75rem;font-weight:500;display:inline-flex;align-items:center;gap:.25rem}
+html.dark .small-btn{border-color:rgba(255,255,255,.15)}
+.small-btn:hover{border-color:var(--accent)}
+.small-btn.danger{color:var(--accent)}
+.small-btn.danger:hover{background:rgba(194,82,36,.1)}
+/* ---------- mobile UI (phones, ≤767px) ----------
+   Same layout & style as desktop, reflowed: single column,
+   ≥44px touch targets, 16px form text (no focus zoom),
+   fluid hero title so no line can overflow narrow screens. */
+@media(max-width:767px){
+  .wrap{padding-left:1.25rem;padding-right:1.25rem}
+  .btn-primary{min-height:3rem;padding:.75rem 1.25rem}
+  .btn-ghost{min-height:2.75rem;padding:.625rem 1rem}
+
+  /* header + drawer */
+  .header-in{height:3.75rem;gap:.75rem}
+  .wordmark{font-size:1rem;gap:.375rem;min-height:2.75rem;min-width:0}
+  .header-actions{gap:.5rem}
+  .write-btn{font-size:.8125rem;min-height:2.75rem;padding:.5rem .625rem}
+  .menu-btn{width:2.75rem;height:2.75rem;flex-shrink:0}
+  .mobile-drawer{padding:0 1.25rem 1rem}
+  .mobile-drawer a{min-height:3.25rem;padding:.75rem .25rem;font-size:.875rem}
+
+  /* footer */
+  footer.site{margin-top:3.5rem}
+  .footer-in{padding-top:2rem;padding-bottom:2rem;gap:1.25rem}
+  .footer-links{gap:.25rem .875rem}
+  .footer-links>a{display:inline-flex;align-items:center;min-height:2.75rem;padding:.5rem 0}
+  .pill-toggle{min-height:2.75rem;padding:.5rem .75rem;font-size:.8125rem}
+
+  /* home hero */
+  .hero-full{min-height:calc(100svh - 3.75rem);min-height:calc(100dvh - 3.75rem)}
+  .hero-in{padding-top:2.5rem;padding-bottom:6rem;gap:1.125rem}
+  .avatar{width:2.75rem;height:2.75rem}
+  .identity-sub{line-height:1.5}
+  .hero-full h1{font-size:clamp(2rem,10.8vw,2.75rem);line-height:1.22}
+  .hero-desc{font-size:.9375rem;line-height:1.75}
+  .hero-cta{gap:.75rem 1rem}
+  .btn-hero{min-height:3rem}
+  .text-link{display:inline-flex;align-items:center;min-height:2.75rem}
+  .scroll-cue{min-height:2.75rem;bottom:calc(.375rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+
+  /* home list + note */
+  .section{padding-top:2.5rem;padding-bottom:2.5rem}
+  .section-head{padding-bottom:1rem}
+  .section-head h2{font-size:1.375rem}
+  .section-head a{display:inline-flex;align-items:center;min-height:2.75rem}
+  .post-row{padding:1.375rem 0;gap:.625rem}
+  .post-date{width:auto}
+  .post-main h3{font-size:1.3125rem;line-height:1.35}
+  .post-desc{font-size:.9375rem}
+  .post-read{display:inline-flex;align-items:center;align-self:flex-start;min-height:2.75rem;padding:.5rem 0}
+  .site-note-in{gap:1.25rem}
+  .site-note-links{gap:1.25rem}
+  .site-note-links a{display:inline-flex;align-items:center;min-height:2.75rem}
+
+  /* page heads */
+  .page{padding-top:2rem;padding-bottom:3rem}
+  .page-head{margin-bottom:1.75rem}
+  .page-head h1{font-size:1.75rem;line-height:1.3}
+  .page-head p.sub{font-size:.9375rem}
+
+  /* forms: 16px text prevents auto-zoom on focus */
+  .text-input,.plain-input,select.plain-input,textarea.md{font-size:1rem;min-height:3rem}
+  .text-input{padding:.625rem 1rem .625rem 2.5rem}
+  .plain-input{padding:.625rem .875rem}
+
+  /* article list */
+  .search-box{max-width:none}
+  .filter-row{flex-direction:column;align-items:stretch;gap:.75rem}
+  .cat-btn{min-height:2.75rem;padding:.5rem .875rem;font-size:.8125rem}
+  .count-note{justify-content:space-between;min-height:2.75rem}
+  .reset-btn{min-height:2.75rem;padding:.5rem .25rem}
+  .blog-row{padding:1.375rem 0;gap:1rem}
+  .blog-row h2{font-size:1.3125rem;line-height:1.35}
+  .blog-side{width:100%;justify-content:space-between;gap:1rem}
+  .thumb{display:block;width:8.5rem;height:5.5rem;flex-shrink:0}
+  .read-link{min-height:2.75rem;padding:.5rem 0}
+  .empty{padding:2.5rem 1.25rem}
+  .empty .btn-primary{justify-content:center}
+
+  /* draft preview modal */
+  .modal-backdrop{padding:.75rem}
+  .modal{max-height:calc(100dvh - 1.5rem);padding:1.25rem}
+  .modal-head h3{font-size:1.25rem;line-height:1.35}
+  .icon-btn{width:2.75rem;height:2.75rem;align-items:center;justify-content:center;flex-shrink:0}
+
+  /* ship log */
+  .ship-toolbar{flex-direction:column;align-items:stretch;gap:.75rem}
+  .ship-board{min-height:30rem;padding:.75rem}
+  .ship-node{max-width:7.5rem;min-height:2.75rem;padding:.5rem .625rem}
+  .ship-inspector{padding:1.25rem}
+  .ship-inspector h2{font-size:1.3125rem;line-height:1.35}
+  .related button{min-height:3rem}
+  .read-full{min-height:3rem}
+
+  /* article */
+  .article{padding-top:1.75rem;padding-bottom:3rem}
+  .back-link{min-height:2.75rem;margin-bottom:.5rem}
+  .article h1{font-size:1.75rem;line-height:1.3}
+  .article-lede{font-size:.9375rem}
+  .cover{margin-top:1.5rem;max-height:none;aspect-ratio:16/10}
+  .cover img{max-height:none}
+  .article-grid{margin-top:2rem;gap:2rem}
+  .hearth-prose{font-size:1rem}
+  .hearth-prose h1,.hearth-prose h2{font-size:1.3125rem;margin:2.25rem 0 .75rem}
+  .hearth-prose h3,.hearth-prose h4{font-size:1.125rem;margin:1.75rem 0 .5rem}
+  .hearth-prose ul,.hearth-prose ol{margin-left:1.25rem}
+  .hearth-prose blockquote{padding:1rem 1.125rem}
+  .hearth-prose pre{padding:1rem;font-size:.8125rem;overflow-x:visible;white-space:pre-wrap;overflow-wrap:anywhere}
+  .reader-bar{gap:.625rem}
+  .reader-btn{flex:1 1 30%;justify-content:center;min-height:3rem;padding:.625rem .5rem;white-space:nowrap}
+  .prev-next a{padding:1.125rem}
+  .pn-title{line-height:1.5}
+  .side-card{padding:1.125rem}
+  .toc{gap:.25rem}
+  .toc button{display:flex;align-items:center;width:100%;min-height:2.75rem;padding:.5rem 0}
+  .side-link a{display:inline-flex;align-items:center;min-height:2.75rem}
+
+  /* about */
+  .about{padding-top:2rem;padding-bottom:3rem}
+  .about-head{gap:1.25rem;padding-bottom:2rem;margin-bottom:2.25rem}
+  .about-avatar{width:5rem;height:5rem}
+  .about-head h1{font-size:1.625rem;overflow-wrap:anywhere}
+  .about-head p.bio{font-size:.9375rem}
+  .about-blocks{gap:1.75rem;font-size:.9375rem}
+  .about-blocks h2{font-size:1.1875rem;line-height:1.45}
+  .about-contact{flex-direction:column;align-items:flex-start;gap:.5rem}
+  .about-contact .links{flex-direction:column;align-items:flex-start;gap:0;width:100%}
+  .about-contact a{display:inline-flex;align-items:center;min-height:2.75rem;overflow-wrap:anywhere;word-break:break-all}
+
+  /* writing desk */
+  .meta-card{padding:1.125rem}
+  .meta-card-head{gap:.75rem}
+  .template-btn{min-height:2.75rem;padding:.5rem .75rem}
+  .meta-grid{gap:.875rem}
+  .editor-card,.editor-card.preview{padding:1.125rem}
+  .editor-card.preview{max-height:none;overflow-y:visible}
+  .editor-head{flex-wrap:wrap;gap:.25rem .75rem}
+  textarea.md{min-height:16rem;line-height:1.65;padding:.875rem}
+  .action-bar,.action-group{width:100%}
+  .action-group{flex-direction:column;align-items:stretch}
+  .action-group .hibit-btn{width:100%;justify-content:center;min-height:3rem}
+  .draft-box{padding-top:1.5rem;margin-top:2rem}
+  .draft-row{gap:.75rem}
+  .draft-actions{width:100%}
+  .small-btn{flex:1;justify-content:center;min-height:2.75rem}
+}
+
+/* very narrow phones (≤380px): tighten chrome, keep targets */
+@media(max-width:380px){
+  .wrap{padding-left:1rem;padding-right:1rem}
+  .wordmark{font-size:.9375rem}
+  .write-btn{padding:.5rem}
+  .mobile-drawer{padding-left:1rem;padding-right:1rem}
+  .hero-full h1{font-size:clamp(1.875rem,10.5vw,2.25rem)}
+  .thumb{width:6.5rem;height:4.5rem}
+  .cat-btn{padding:.5rem .625rem}
+  .ship-node{max-width:6.75rem}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="progress-track" id="progress-track" hidden><div class="progress-bar" id="progress-bar"></div></div>
+<header class="site">
+  <div class="wrap header-in">
+    <a class="wordmark" href="#/" data-route="#/"><span data-icon="star"></span><span>SakuraiHanabi</span></a>
+    <nav class="main" aria-label="主导航" id="main-nav"></nav>
+    <div class="header-actions">
+      <button type="button" class="menu-btn" id="menu-btn" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-drawer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-drawer" id="mobile-drawer"><nav aria-label="移动端导航" id="mobile-nav"></nav></div>
+</header>
+<main id="app"></main>
+<footer class="site">
+  <div class="wrap footer-in">
+    <p class="footer-copy">© 2026 SakuraiHanabi · 基于 Astro 静态构建</p>
+    <div class="footer-links">
+      <a href="#/blog" data-route="#/blog">文章</a>
+      <a href="#/ship-log" data-route="#/ship-log">脉络</a>
+      <a href="#/about" data-route="#/about">关于</a>
+      <a href="#" data-rss>RSS</a>
+      <span class="footer-dot" aria-hidden="true">·</span>
+      <button type="button" class="pill-toggle" id="campfire-btn" aria-pressed="false" aria-label="开启篝火弦音"></button>
+      <button type="button" class="pill-toggle" id="theme-btn" aria-label="切换到浅色模式"></button>
+    </div>
+  </div>
+</footer>
+<div id="modal-root"></div>
+<script>
+"use strict";
+/* ---------- pixel icons (from HiBitSprites) ---------- */
+function svgIcon(inner,size){
+  return '<svg viewBox="0 0 16 16" width="'+size+'" height="'+size+'" shape-rendering="crispEdges" aria-hidden="true" style="flex-shrink:0;display:block">'+inner+'</svg>';
+}
+var ICONS={
+  star:svgIcon('<rect x="7" y="6" width="2" height="4" fill="#C25224"/><rect x="6" y="7" width="4" height="2" fill="#C25224"/><rect x="7" y="7" width="2" height="2" fill="#F2B866"/><rect x="2" y="7" width="1" height="2" fill="currentColor" opacity="0.35"/><rect x="13" y="7" width="1" height="2" fill="currentColor" opacity="0.35"/><rect x="4" y="4" width="1" height="1" fill="currentColor" opacity="0.45"/><rect x="11" y="4" width="2" height="2" fill="currentColor" opacity="0.7"/><rect x="3" y="11" width="2" height="2" fill="currentColor" opacity="0.55"/><rect x="11" y="11" width="1" height="1" fill="currentColor" opacity="0.35"/><rect x="7" y="2" width="2" height="1" fill="currentColor" opacity="0.3"/><rect x="7" y="13" width="2" height="1" fill="currentColor" opacity="0.3"/>',16),
+  quill:svgIcon('<rect x="11" y="2" width="3" height="2" fill="#C25224"/><rect x="9" y="4" width="4" height="2" fill="#E37E4E"/><rect x="7" y="6" width="4" height="2" fill="#C25224"/><rect x="5" y="8" width="4" height="2" fill="currentColor"/><rect x="4" y="10" width="3" height="2" fill="currentColor"/><rect x="2" y="12" width="2" height="2" fill="#C25224"/><rect x="2" y="14" width="10" height="1" fill="currentColor" opacity="0.35"/>',14),
+  campfire:svgIcon('<rect x="7" y="1" width="2" height="2" fill="#C25224"/><rect x="6" y="3" width="4" height="2" fill="#C25224"/><rect x="5" y="5" width="6" height="3" fill="#E37E4E"/><rect x="4" y="7" width="8" height="3" fill="#C25224"/><rect x="7" y="4" width="2" height="2" fill="#F2B866"/><rect x="6" y="6" width="4" height="3" fill="#F7D88A"/><rect x="7" y="8" width="2" height="2" fill="#FFF2C2"/><rect x="3" y="11" width="10" height="2" fill="#5C4438"/><rect x="2" y="12" width="4" height="2" fill="#3D2B22"/><rect x="10" y="12" width="4" height="2" fill="#3D2B22"/><rect x="6" y="12" width="4" height="1" fill="#8E5A42"/>',14),
+  campfire16:svgIcon('<rect x="7" y="1" width="2" height="2" fill="#C25224"/><rect x="6" y="3" width="4" height="2" fill="#C25224"/><rect x="5" y="5" width="6" height="3" fill="#E37E4E"/><rect x="4" y="7" width="8" height="3" fill="#C25224"/><rect x="7" y="4" width="2" height="2" fill="#F2B866"/><rect x="6" y="6" width="4" height="3" fill="#F7D88A"/><rect x="7" y="8" width="2" height="2" fill="#FFF2C2"/><rect x="3" y="11" width="10" height="2" fill="#5C4438"/><rect x="2" y="12" width="4" height="2" fill="#3D2B22"/><rect x="10" y="12" width="4" height="2" fill="#3D2B22"/><rect x="6" y="12" width="4" height="1" fill="#8E5A42"/>',16),
+  bookmark:svgIcon('<rect x="4" y="2" width="8" height="2" fill="currentColor"/><rect x="4" y="4" width="8" height="8" fill="currentColor" opacity="0.85"/><rect x="4" y="12" width="3" height="2" fill="currentColor"/><rect x="9" y="12" width="3" height="2" fill="currentColor"/><rect x="6" y="5" width="4" height="2" fill="#FAF9F6" opacity="0.6"/>',16),
+  link:svgIcon('<rect x="3" y="6" width="4" height="1" fill="currentColor"/><rect x="2" y="7" width="1" height="2" fill="currentColor"/><rect x="3" y="9" width="4" height="1" fill="currentColor"/><rect x="6" y="7" width="4" height="2" fill="#C25224"/><rect x="9" y="6" width="4" height="1" fill="currentColor"/><rect x="13" y="7" width="1" height="2" fill="currentColor"/><rect x="9" y="9" width="4" height="1" fill="currentColor"/>',16),
+  sun:svgIcon('<rect x="7" y="1" width="2" height="2" fill="#E37E4E"/><rect x="7" y="13" width="2" height="2" fill="#E37E4E"/><rect x="1" y="7" width="2" height="2" fill="#E37E4E"/><rect x="13" y="7" width="2" height="2" fill="#E37E4E"/><rect x="3" y="3" width="2" height="2" fill="#E37E4E"/><rect x="11" y="3" width="2" height="2" fill="#E37E4E"/><rect x="3" y="11" width="2" height="2" fill="#E37E4E"/><rect x="11" y="11" width="2" height="2" fill="#E37E4E"/><rect x="5" y="5" width="6" height="6" fill="#F2B866"/>',14),
+  moon:svgIcon('<rect x="6" y="2" width="5" height="2" fill="currentColor"/><rect x="4" y="4" width="4" height="2" fill="currentColor"/><rect x="3" y="6" width="3" height="4" fill="currentColor"/><rect x="4" y="10" width="4" height="2" fill="currentColor"/><rect x="6" y="12" width="5" height="2" fill="currentColor"/><rect x="11" y="10" width="2" height="2" fill="currentColor"/><rect x="12" y="4" width="1" height="1" fill="#C25224"/>',14),
+  branch:svgIcon('<rect x="3" y="2" width="3" height="3" fill="#C25224"/><rect x="10" y="3" width="3" height="3" fill="#2E7D75"/><rect x="3" y="11" width="3" height="3" fill="currentColor"/><rect x="4" y="5" width="1" height="6" fill="currentColor" opacity="0.65"/><rect x="5" y="7" width="6" height="1" fill="currentColor" opacity="0.65"/><rect x="11" y="6" width="1" height="2" fill="currentColor" opacity="0.65"/>',14)
+};
+document.querySelectorAll("[data-icon]").forEach(function(el){ el.innerHTML=ICONS[el.getAttribute("data-icon")]||""; el.style.display="inline-flex"; });
+
+/* ---------- data (from src/content/blog/*.md, verbatim) ---------- */
+var POSTS=[{"slug": "twenty-two-minutes-at-the-campfire", "title": "木炉星篝火旁的 22 分钟", "description": "为什么《星际拓荒》能用没有任务清单的 22 分钟循环，成为最令人难忘的宇宙诗篇。", "pubDate": "2026-12-10", "category": "星际拓荒", "planet": "Timber Hearth", "frequency": "Outer Wilds Ventures", "coverImage": "img1.jpg", "featured": true, "coordinates": "TH-01 · 00:00", "connections": ["nomai-architecture-and-knowledge-locks", "notes-from-the-quantum-moon"], "body": "第一次在木炉星的松林里醒来时，头顶是转动着巨型气旋的深巨星，身旁是噼啪作响的营火与一块烤得微焦的棉花糖。**《星际拓荒》（Outer Wilds）** 从一开始就没有在屏幕角落塞满“主线任务 0/12”或等级数值，它只给了你一台信号镜、一艘木质飞船，以及一句朴素的告别：\n\n> “宇宙很大，去看看外面吧，但别忘了在太阳落下前回来烤棉花糖。”\n\n## 没有经验值，只有“知道”的重量\n\n绝大多数开放世界游戏依赖数值成长驱动探索——更好的装备、更高的攻击力、解锁新技能树。而《星际拓荒》把**“知识”本身做成了唯一的钥匙**。\n\n从第一次进入循环到最终抵达宇宙之眼，主角身上没有任何一项属性数值发生变化。改变的只有你对这个小小太阳系运转规律的理解：\n\n- 你知道沙漏双星的流沙何时会淹没太阳城；\n- 你知道如何顺着逆时针旋风潜入深巨星核心；\n- 你知道面对量子碎石时，只需按下一张照片，就能把不确定性锚定在眼前。\n\n这种设计让每一次重新醒来都不再是“重复刷图”，而是一次带着全新假设出发的田野观测。\n\n## 飞船日志：把碎片拼成星图\n\n游戏里最令我着迷的系统，是船舱角落那块亮着微光的**飞船日志（Ship Log）**。每当你阅读一段挪麦人留下的墙面铭文，屏幕一角就会轻轻响起提示音，节点与连线自动延伸。\n\n我搭建这个个人网站的初衷也与它相似：博客不该只是按时间倒序堆砌的流水账，它也可以是一张可以随时连接、回溯、重组的**思考星图**。写下的每一篇随笔、每一个工程笔记，都是在不同星球之间留下的观测坐标。\n\n## 接受结束，才能真正开始\n\n22 分钟很短，短到你常常刚看清悬空城的壁画，远处就传来了《End Times》那段标志性的合成器旋律。夕阳膨胀成幽蓝的超新星，把所有未读完的碑文吞没。\n\n但当你一次次在营火边听着宇航员们的班卓琴、口琴与长笛合奏时，你会突然明白：正因为万物终将迎来热寂，当下这一刻的好奇、记录与相聚，才显得格外珍贵。"}, {"slug": "nomai-architecture-and-knowledge-locks", "title": "挪麦人的螺旋建筑与“知识锁”设计", "description": "从碎空星的悬空城出发，聊一聊信息可视化、空间引导与非线性叙事的克制美学。", "pubDate": "2026-12-04", "category": "空间设计", "planet": "Brittle Hollow", "frequency": "Nomai Architecture", "coverImage": "img2.jpg", "featured": true, "coordinates": "BH-04 · 08:42", "connections": ["twenty-two-minutes-at-the-campfire", "orbital-mechanics-and-fragile-worlds"], "body": "如果说木炉星代表温暖与直觉，那么**碎空星（Brittle Hollow）**则完全属于挪麦人（Nomai）的理性与浪漫。整颗星球像一颗被内部黑洞缓慢吞噬的空心晶洞，而悬浮在穹顶之下的**悬空城（Hanging City）**，可能是游戏史上最巧妙的空间叙事课之一。\n\n## 建筑本身就是导览手册\n\n走在碎空星的砂岩长廊里，你几乎看不到现代 UI 式的箭头指引。设计师用几何结构替代了提示文字：\n\n1. **蓝色发光条与螺旋阶梯**：所有重要通道都顺着重力水晶与弧形拱廊自然延伸，视线顺着线条就能找到下一层入口；\n2. **文字的颜色与分支结构**：挪麦墙面对话会用不同颜色区分说话者，就像一棵长在墙上的对话树，让几千年前的科学讨论变得触手可及；\n3. **白洞站的温柔容错**：就算不小心跌入碎空星中心的黑洞，你也不会立刻死亡，而是被传送到星系边缘的白洞站——在那里，你刚好能学会如何利用跃迁塔返回。\n\n## 把这种克制带回网页设计\n\n做个人网站时，人很容易陷入“功能越多越好”的冲动：侧边栏塞满统计数字、卡片周围套满彩色胶囊标签、顶部导航栏摆满按钮。\n\n> 真正好的空间，是让访客一眼知道往哪里走，同时把呼吸感留给文字本身。\n\n在这座个人观测站里，我刻意去掉了所有无意义的装饰角标与花哨弹窗，只留下：\n\n- 清晰的版式层次与足够的留白；\n- 按时间、星球、频段三种角度浏览的轻量化过滤；\n- 把阅读进度与章节目录安静地放在视线边缘，不打扰思考。"}, {"slug": "astro-static-observatory-on-sandbox", "title": "用 Astro 在沙盒服务器上搭建零数据库博客", "description": "为什么个人博客不需要庞大的后端数据库，以及如何用 Astro Content Collections 构建极速静态站点。", "pubDate": "2026-11-28", "category": "前端工程", "planet": "Giant's Deep", "frequency": "Hearthian Craft", "coverImage": "img3.jpg", "featured": true, "coordinates": "GD-02 · 14:15", "connections": ["nomai-architecture-and-knowledge-locks", "orbital-mechanics-and-fragile-worlds"], "body": "很多人刚开始想搭个人博客时，第一反应往往是：是不是要先买一台高配服务器、装 MySQL、写后台管理系统？其实对绝大多数个人写作者来说，**纯静态 + 本地 Markdown** 才是最轻盈、最长寿的解法。\n\n## 为什么选择 Astro\n\nAstro 的核心哲学叫 **Islands Architecture（群岛架构）**——默认将整站渲染为零 JavaScript 开销的纯静态 HTML，只在真正需要交互的局部区域（比如太阳系星图、信号频段筛选、Markdown 写作台）按需水合 React 组件。\n\n这对部署在个人沙盒服务器上的网站非常友好：\n\n- **零数据库运维**：所有文章就是 `src/content/blog/*.md`，Git 仓库本身就是你的版本历史与备份；\n- **构建产物极小**：运行 `npm run build` 后生成纯静态 `dist/` 目录，用 Nginx、Caddy 或任意静态托管即可跑满带宽；\n- **强类型内容校验**：借助 `src/content.config.ts` 里的 Zod Schema，每篇文章的日期、所属星球、频段分类都会在构建时自动校验。\n\n## 写作工作流：本地预览 + 一键导出\n\n为了兼顾“静态文件易维护”和“随时随地想写几句”的便利，这个网站内置了一个纯前端的 **Markdown 写作台（`/write`）**：\n\n```markdown\n---\ntitle: \"新观测笔记\"\ncategory: \"随笔手记\"\nplanet: \"Timber Hearth\"\n---\n```\n\n草稿会实时保存在浏览器的本地存储里，写完后可以直接点击**导出 `.md` 文件**，放到沙盒服务器项目的 `src/content/blog/` 目录下重新构建即可上线——既没有后台暴露风险，也不依赖任何第三方数据库服务。"}, {"slug": "orbital-mechanics-and-fragile-worlds", "title": "沙漏双星的潮汐与微型宇宙的物理浪漫", "description": "当整个太阳系只有几公里直径时，天体物理与手工细节是如何共同营造真实感的。", "pubDate": "2026-11-16", "category": "星际拓荒", "planet": "Hourglass Twins", "frequency": "Quantum Fluctuations", "coverImage": "img4.jpg", "featured": false, "coordinates": "HT-09 · 11:03", "connections": ["astro-static-observatory-on-sandbox", "nomai-architecture-and-knowledge-locks"], "body": "在大多数太空题材作品里，星球只是贴着贴图的背景球体，真正能降落的不过是一块平面地图。而在《星际拓荒》中，整个太阳系都是**实时牛顿力学模拟**出来的微缩世界。\n\n## 每一颗星球都有自己的“时间表”\n\n沙漏双星（Hourglass Twins）是最直观的例子：随着 22 分钟推进，炽热双星表面的沙尘化作一条金色沙柱倾泻到灰烬双星上。\n\n- 循环初段，你可以轻松深入炽热双星错综复杂的地下洞穴与高能实验室；\n- 循环中段，灰烬双星地表逐渐露出被黄沙掩埋的跃迁塔；\n- 循环末段，流沙将地下通道完全封死，逼着你用另一种路线思考时间窗。\n\n这种“时间即地形”的设定，让探索不再是静态的扫图，而像是在读一块精密运转的机械表。\n\n## 给网页加上一点点轨道感\n\n在首页的**太阳系星图（Solar System Orrery）**里，我也用纯矢量轨道做了一个小小的致敬：六颗星球以各自不同的公转周期围绕恒星缓缓旋转。你可以随时点击其中任意一颗星球，查看它的观测简报，或者直接跳转到对应的文章分类。\n\n它很安静，不会抢走阅读时的注意力，但每当你回到首页，都能感受到这个小站仍在自己的轨道上运行。"}, {"slug": "notes-from-the-quantum-moon", "title": "来自第六位置的深夜备忘录", "description": "关于为什么每个写代码和画画的人，都应该在互联网上保留一块属于自己的篝火。", "pubDate": "2026-11-05", "category": "随笔手记", "planet": "Quantum Moon", "frequency": "Quantum Fluctuations", "coverImage": null, "featured": false, "coordinates": "QM-06 · 21:48", "connections": ["twenty-two-minutes-at-the-campfire"], "body": "在量子卫星（Quantum Moon）的第六位置上，周围既没有太阳系的喧嚣，也没有倒计时的轰鸣，只有远方无法抵达的宇宙之眼在云层尽头静静闪烁。\n\n在这个信息流速度越来越快的年代，社交媒体上的文字往往像超新星爆发前的余晖——发出去几个小时后就被算法冲刷殆尽，连自己都很难再翻找回来。\n\n> 拥有一个个人网站的意义，就是为自己的注意力建一座不会轻易坍塌的观测站。\n\n在这里，不需要迎合热点，也不用担心字数太长没人看。你可以认真整理一篇关于游戏叙事的长文，可以记录一次沙盒服务器折腾踩坑，也可以只是在深夜写下几句关于星空与生活的碎片。\n\n希望每一个路过这团篝火的人，都能在这里歇一歇，烤一块虚拟的棉花糖，再继续踏上自己的旅程。\n\n*—— SakuraiHanabi*"}];
+var CATEGORIES=["全部","星际拓荒","空间设计","前端工程","随笔手记"];
+var CATEGORY_COLORS={"星际拓荒":"#C25224","空间设计":"#7C5FA6","前端工程":"#2E7D75","随笔手记":"#666A73"};
+var PLANET_CLUSTERS={"Timber Hearth":{x:20,y:40},"Hourglass Twins":{x:52,y:16},"Brittle Hollow":{x:80,y:38},"Giant's Deep":{x:23,y:80},"Dark Bramble":{x:81,y:78},"Quantum Moon":{x:64,y:76}};
+
+/* session-only state (nothing is persisted) */
+var state={
+  theme:"dark",
+  drafts:[],            /* writing-desk drafts, this session only */
+  liked:{}, bookmarked:{},
+  blogCategory:"全部", blogQuery:"",
+  shipCategory:"全部", shipSelected:POSTS.length?POSTS[0].slug:"",
+  write:{title:"",description:"",category:"随笔手记",content:"",errors:{},status:null}
+};
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function estimateReadingMinutes(markdown){
+  var stripped=String(markdown||"").replace(/```[\s\S]*?```/g," ").replace(/`[^`]*`/g," ").replace(/[#>*_\-\[\]()!]/g," ");
+  var cjk=stripped.match(/[\u4e00-\u9fff\u3040-\u30ff]/g)||[];
+  var latin=stripped.replace(/[\u4e00-\u9fff\u3040-\u30ff]/g," ").trim().split(/\s+/).filter(function(w){return w.length>0;});
+  return Math.max(1,Math.round(cjk.length/360+latin.length/200));
+}
+function slugifyTitle(title){
+  var ascii=String(title).toLowerCase().trim().replace(/[^a-z0-9\s-]/g,"").replace(/\s+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
+  if(ascii.length>=3)return ascii;
+  return "field-log-"+new Date().toISOString().slice(0,10).replace(/-/g,"");
+}
+function allPosts(){
+  return state.drafts.concat(POSTS).slice().sort(function(a,b){return b.pubDate.localeCompare(a.pubDate);});
+}
+function findPost(slug){for(var i=0;i<POSTS.length;i++)if(POSTS[i].slug===slug)return POSTS[i];return null;}
+
+/* ---------- tiny markdown renderer ---------- */
+function inlineMd(text){
+  var codes=[];
+  var s=esc(text);
+  s=s.replace(/`([^`]+)`/g,function(m,c){codes.push(c);return "\u0001"+(codes.length-1)+"\u0002";});
+  s=s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,function(m,label,href){
+    var safe=/^(https?:\/\/|\/|#)/.test(href)?href:"#";
+    return '<a href="'+safe+'" target="_blank" rel="noopener noreferrer">'+label+"</a>";
+  });
+  s=s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+  s=s.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>");
+  s=s.replace(/~~([^~]+)~~/g,"<del>$1</del>");
+  s=s.replace(/\u0001(\d+)\u0002/g,function(m,i){return "<code>"+codes[Number(i)]+"</code>";});
+  return s;
+}
+function headingId(text,seen){
+  var base=text.replace(/[*`#]/g,"").trim().toLowerCase().replace(/\s+/g,"-");
+  var id=base,n=2;
+  while(seen[id]){id=base+"-"+n;n++;}
+  seen[id]=true;return id;
+}
+function renderMarkdown(md){
+  var lines=String(md||"").replace(/\r\n/g,"\n").split("\n");
+  var html="",i=0,seen={};
+  function isBlockStart(line){
+    return /^#{1,6}\s/.test(line)||/^```/.test(line)||/^>\s?/.test(line)||/^\s*[-*]\s+/.test(line)||/^\s*\d+\.\s+/.test(line)||/^\s*(-{3,}|\*{3,})\s*$/.test(line);
+  }
+  while(i<lines.length){
+    var line=lines[i];
+    if(!line.trim()){i++;continue;}
+    if(/^```/.test(line)){
+      var buf=[];i++;
+      while(i<lines.length&&!/^```/.test(lines[i])){buf.push(lines[i]);i++;}
+      i++;
+      html+="<pre><code>"+esc(buf.join("\n"))+"</code></pre>";
+      continue;
+    }
+    var h=line.match(/^(#{1,6})\s+(.*)$/);
+    if(h){
+      var depth=Math.min(h[1].length,4);
+      html+="<h"+depth+' id="'+esc(headingId(h[2],seen))+'">'+inlineMd(h[2])+"</h"+depth+">";
+      i++;continue;
+    }
+    if(/^\s*(-{3,}|\*{3,})\s*$/.test(line)){html+="<hr>";i++;continue;}
+    if(/^>\s?/.test(line)){
+      var q=[];
+      while(i<lines.length&&/^>\s?/.test(lines[i])){q.push(lines[i].replace(/^>\s?/,""));i++;}
+      html+="<blockquote>"+renderMarkdown(q.join("\n"))+"</blockquote>";
+      continue;
+    }
+    if(/^\s*[-*]\s+/.test(line)){
+      var items=[];
+      while(i<lines.length&&/^\s*[-*]\s+/.test(lines[i])){items.push(lines[i].replace(/^\s*[-*]\s+/,""));i++;}
+      html+="<ul>"+items.map(function(it){return "<li>"+inlineMd(it)+"</li>";}).join("")+"</ul>";
+      continue;
+    }
+    if(/^\s*\d+\.\s+/.test(line)){
+      var oitems=[];
+      while(i<lines.length&&/^\s*\d+\.\s+/.test(lines[i])){oitems.push(lines[i].replace(/^\s*\d+\.\s+/,""));i++;}
+      html+="<ol>"+oitems.map(function(it){return "<li>"+inlineMd(it)+"</li>";}).join("")+"</ol>";
+      continue;
+    }
+    var para=[line];i++;
+    while(i<lines.length&&lines[i].trim()&&!isBlockStart(lines[i])){para.push(lines[i]);i++;}
+    html+="<p>"+para.map(inlineMd).join("<br>")+"</p>";
+  }
+  return html;
+}
+function extractHeadings(md){
+  var out=[],seen={};
+  String(md||"").split("\n").forEach(function(line){
+    var m=line.match(/^(#{2,3})\s+(.*)$/);
+    if(m)out.push({depth:m[1].length,text:m[2].replace(/[*`]/g,""),id:headingId(m[2],seen)});
+    else{
+      var h=line.match(/^(#{1,6})\s+(.*)$/);
+      if(h)headingId(h[2],seen);
+    }
+  });
+  return out;
+}
+/* ---------- views ---------- */
+var app=document.getElementById("app");
+function navIcon(paths){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+"</svg>";
+}
+var NAV=[
+  {href:"#/",label:"首页",key:"home",icon:navIcon('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>')},
+  {href:"#/blog",label:"文章",key:"blog",icon:navIcon('<path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/><path d="M9 12h6"/><path d="M9 16h6"/>')},
+  {href:"#/ship-log",label:"脉络",key:"ship",icon:navIcon('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.7 6.8-4.4"/><path d="m8.6 13.3 6.8 4.4"/>')},
+  {href:"#/about",label:"关于",key:"about",icon:navIcon('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>')}
+];
+function renderNav(activeKey){
+  function link(n){
+    /* CitrusGrid's structure: the orange board lives in its own clipped
+       layer (.nav-clip > .nav-board), separate from the foreground
+       .nav-content (.nav-icon + .nav-label), so the board can flip down
+       over the slot while the label stays upright above it. */
+    return '<a href="'+n.href+'" data-route="'+n.href+'" data-nav-path="'+n.href+'" aria-label="'+n.label+'"'+
+      ' class="nav-item'+(n.key===activeKey?' active" aria-current="page':"")+'"'+
+      '><span class="nav-clip" aria-hidden="true"><span class="nav-board"></span></span>'+
+      '<span class="nav-content"><span class="nav-icon" aria-hidden="true">'+n.icon+'</span>'+
+      '<span class="nav-label">'+n.label+"</span></span></a>";
+  }
+  document.getElementById("main-nav").innerHTML=NAV.map(link).join("");
+  document.getElementById("mobile-nav").innerHTML=NAV.map(link).join("");
+}
+function metaLine(post,extra){
+  return '<span class="cat-label">'+esc(post.category)+'</span><span aria-hidden="true">·</span>'+
+    '<time datetime="'+esc(post.pubDate)+'" class="tabular font-mono">'+esc(post.pubDate)+'</time><span aria-hidden="true">·</span>'+
+    '<span class="tabular">'+estimateReadingMinutes(post.body||post.content||"")+" 分钟阅读</span>"+(extra||"");
+}
+function viewHome(){
+  document.title="SakuraiHanabi · 个人博客";
+  var rows=POSTS.map(function(post){
+    return '<article class="post-row">'+
+      '<time datetime="'+esc(post.pubDate)+'" class="post-date tabular font-mono">'+esc(post.pubDate)+"</time>"+
+      '<div class="post-main"><h3><a href="#/blog/'+esc(post.slug)+'">'+esc(post.title)+"</a></h3>"+
+      '<p class="post-desc">'+esc(post.description)+"</p>"+
+      '<div class="post-meta"><span>'+esc(post.category)+'</span><span aria-hidden="true">·</span><span class="tabular">'+estimateReadingMinutes(post.body)+" 分钟阅读</span></div></div>"+
+      '<a class="post-read" href="#/blog/'+esc(post.slug)+'" aria-label="阅读 '+esc(post.title)+'">阅读 →</a></article>';
+  }).join("");
+  app.innerHTML=
+  '<section class="hero-full" aria-label="SakuraiHanabi 个人站首屏">'+
+    '<img class="hero-bg pixelated" src="img5.jpg" alt="SakuraiHanabi 的 Hi-Bit 阁楼观测窗与远处山谷篝火">'+
+    '<div class="hero-shade" aria-hidden="true"></div>'+
+    '<div class="wrap hero-in">'+
+      '<div class="identity"><div class="avatar hibit-frame"><img src="img6.jpg" alt="SakuraiHanabi Hi-Bit 像素头像" class="pixelated"></div>'+
+      '<div><div class="identity-name">SakuraiHanabi</div><div class="identity-sub">独立开发者 · 极简博客与像素笔记</div></div></div>'+
+      '<h1><span class="hero-line">写代码、做设计，</span><span class="hero-line">在安静处保留一份</span><span class="hero-line"><span class="hero-accent">探索的余温</span></span></h1>'+
+      '<p class="hero-desc">这里用 Astro 与本地 Markdown 搭建，用来存放前端工程笔记、空间设计与日常随想；在纸墨留白之外，缀以温和的 Hi-Bit 像素质感与一点对《星际拓荒》的致敬。</p>'+
+      '<div class="hero-cta"><a class="hibit-btn btn-primary btn-hero" href="#/blog">浏览全部文章</a>'+
+      '<a class="text-link text-link-light" href="#/ship-log">查看思考脉络 →</a></div>'+
+    "</div>"+
+    '<div class="hero-caption font-mono">'+ICONS.star+"<span>22:00 · 保持好奇，慢慢探索</span></div>"+
+    '<a class="scroll-cue font-pixel" id="scroll-cue" href="#home-content" data-action="scroll-down" aria-label="向下滚动查看近期文章"><span>向下滚动</span>'+
+    '<svg viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="4" width="2" height="2" fill="currentColor"/><rect x="4" y="6" width="2" height="2" fill="currentColor"/><rect x="6" y="8" width="4" height="2" fill="currentColor"/><rect x="10" y="6" width="2" height="2" fill="currentColor"/><rect x="12" y="4" width="2" height="2" fill="currentColor"/></svg></a>'+
+  "</section>"+
+  '<section class="wrap section" id="home-content"><div class="section-head"><h2>近期文章</h2>'+
+    '<a href="#/blog">共 '+POSTS.length+" 篇 · 全部归档 →</a></div>"+
+    '<hr class="hibit-divider">'+rows+"</section>"+
+  '<section class="wrap site-note"><hr class="hibit-divider"><div class="site-note-in">'+
+    "<div><h2>关于这座站点</h2><p>整站由 Astro 静态构建，文章以纯 Markdown 文件存放在仓库中，不依赖任何外部数据库，可随时部署至个人沙盒服务器。</p></div>"+
+    '<div class="site-note-links font-pixel"><a href="#/about">关于我</a></div>'+
+  "</div></section>";
+
+}
+
+function filteredPosts(){
+  var q=state.blogQuery.trim().toLowerCase();
+  return allPosts().filter(function(post){
+    if(state.blogCategory!=="全部"&&post.category!==state.blogCategory)return false;
+    if(q){
+      var hay=[post.title,post.description,post.category,post.planet,post.frequency].join(" ").toLowerCase();
+      if(hay.indexOf(q)===-1)return false;
+    }
+    return true;
+  });
+}
+function blogListHtml(){
+  var filtered=filteredPosts();
+  var hasFilters=state.blogCategory!=="全部"||state.blogQuery.trim().length>0;
+  var count='<span class="tabular">共 '+filtered.length+" 篇文章</span>"+
+    (hasFilters?'<button type="button" class="reset-btn" data-action="reset-filters">重置筛选</button>':"");
+  var list;
+  if(filtered.length===0){
+    list='<div class="empty hibit-card"><h2>暂时没有找到匹配的文章</h2><p>试着换一个关键词，或者查看全部分类。</p>'+
+      '<button type="button" class="hibit-btn btn-primary" data-action="reset-filters">显示全部文章</button></div>';
+  }else{
+    list=filtered.map(function(post){
+      var isLocal=!!post.isLocal;
+      var extra=isLocal?'<span aria-hidden="true">·</span><span class="local-label">本地草稿</span>':"";
+      var title=isLocal
+        ?'<button type="button" data-action="preview-draft" data-slug="'+esc(post.slug)+'">'+esc(post.title)+"</button>"
+        :'<a href="#/blog/'+esc(post.slug)+'">'+esc(post.title)+"</a>";
+      var thumb=post.coverImage?'<div class="thumb hibit-card"><img src="'+esc(post.coverImage)+'" alt="'+esc(post.title)+'"></div>':"";
+      var action=isLocal
+        ?'<button type="button" class="hibit-btn btn-ghost" data-action="preview-draft" data-slug="'+esc(post.slug)+'"><span>预览草稿</span><span aria-hidden="true">↗</span></button>'
+        :'<a class="read-link" href="#/blog/'+esc(post.slug)+'" aria-label="阅读 '+esc(post.title)+'"><span>阅读</span><span aria-hidden="true">↗</span></a>';
+      return '<article class="blog-row"><div class="post-main">'+
+        '<div class="post-meta">'+metaLine(post,extra)+"</div>"+
+        "<h2>"+title+"</h2>"+
+        '<p class="post-desc">'+esc(post.description)+"</p></div>"+
+        '<div class="blog-side">'+thumb+action+"</div></article>";
+    }).join("");
+  }
+  return {count:count,list:list};
+}
+function viewBlog(){
+  document.title="全部文章 · SakuraiHanabi";
+  var cats=CATEGORIES.map(function(cat){
+    var active=state.blogCategory===cat;
+    return '<button type="button" class="cat-btn'+(active?" active":"")+'" data-action="set-category" data-cat="'+esc(cat)+'" aria-pressed="'+active+'">'+esc(cat)+"</button>";
+  }).join("");
+  var parts=blogListHtml();
+  app.innerHTML='<section class="wrap page">'+
+    '<header class="page-head"><p class="eyebrow">文章归档</p><h1>全部文章与随笔</h1>'+
+    '<p class="sub">支持按关键词与主题分类筛选，你在写作台保存的草稿也会自动出现在列表顶部。</p></header>'+
+    '<section class="toolbar" aria-label="文章筛选">'+
+      '<div class="search-box"><label class="field-label" for="blog-search-input">搜索文章标题、摘要或关键词</label>'+
+      '<div class="search-field"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>'+
+      '<input id="blog-search-input" class="text-input" type="search" value="'+esc(state.blogQuery)+'" placeholder="输入关键词，例如：Astro、设计、星际拓荒..."></div></div>'+
+      '<div class="filter-row"><div class="cat-group" role="group" aria-label="文章分类筛选">'+cats+"</div>"+
+      '<div class="count-note" id="blog-count">'+parts.count+"</div></div>"+
+    "</section>"+
+    '<div id="blog-list">'+parts.list+"</div></section>";
+
+}
+
+function openDraftModal(draft){
+  var root=document.getElementById("modal-root");
+  root.innerHTML='<div class="modal-backdrop" data-close><div class="modal hibit-frame" role="dialog" aria-modal="true" aria-labelledby="local-post-dialog-title">'+
+    '<div class="modal-head"><div><div class="post-meta"><span class="local-label">本地草稿预览</span><span aria-hidden="true">·</span><span>'+esc(draft.category)+"</span></div>"+
+    '<h3 id="local-post-dialog-title">'+esc(draft.title)+"</h3></div>"+
+    '<button type="button" class="icon-btn" data-close-btn data-action="close-modal" aria-label="关闭本地草稿预览"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button></div>'+
+    '<div class="hearth-prose">'+renderMarkdown(draft.content)+"</div></div></div>";
+
+}
+
+function viewArticle(slug){
+  var idx=-1;
+  POSTS.forEach(function(p,i){if(p.slug===slug)idx=i;});
+  if(idx===-1){viewBlog();return;}
+  var post=POSTS[idx];
+  state.currentSlug=slug;
+  var prev=POSTS[idx+1]||null, next=POSTS[idx-1]||null;
+  document.title=post.title+" · SakuraiHanabi";
+  var headings=extractHeadings(post.body);
+  var toc=headings.length?'<div class="side-card hibit-card"><div class="side-title">章节目录</div><nav aria-label="文章大纲"><ul class="toc">'+
+    headings.map(function(h){return '<li'+(h.depth===3?' class="sub"':"")+'><button type="button" data-toc="'+esc(h.id)+'">'+esc(h.text)+"</button></li>";}).join("")+
+    "</ul></nav></div>":"";
+  var cover=post.coverImage?'<div class="cover hibit-frame"><img src="'+esc(post.coverImage)+'" alt="'+esc(post.title)+'"></div>':"";
+  var liked=!!state.liked[slug], bookmarked=!!state.bookmarked[slug];
+  app.innerHTML='<article class="wrap article">'+
+    '<div class="article-head"><a class="back-link" href="#/blog">← 返回全部文章</a>'+
+    '<div class="article-meta">'+metaLine(post)+"</div>"+
+    "<h1>"+esc(post.title)+"</h1>"+
+    '<p class="article-lede">'+esc(post.description)+"</p></div>"+
+    cover+
+    '<div class="article-grid"><div class="article-body-col">'+
+      '<div class="hearth-prose">'+renderMarkdown(post.body)+"</div>"+
+      '<div class="reader-bar">'+
+        '<button type="button" class="hibit-btn reader-btn'+(liked?" liked":"")+'" id="like-btn" data-action="like" aria-pressed="'+liked+'">'+ICONS.campfire16+"<span>"+(liked?"已喜欢":"喜欢这篇")+"</span></button>"+
+        '<button type="button" class="hibit-btn reader-btn'+(bookmarked?" bookmarked":"")+'" id="bookmark-btn" data-action="bookmark" aria-pressed="'+bookmarked+'">'+ICONS.bookmark+"<span>"+(bookmarked?"已收藏":"收藏")+"</span></button>"+
+        '<button type="button" class="hibit-btn reader-btn" id="copy-btn" data-action="copy-title">'+ICONS.link+"<span>复制标题</span></button>"+
+      "</div>"+
+      '<nav class="prev-next" aria-label="上下篇导航"><div>'+
+        (prev?'<a class="hibit-card" href="#/blog/'+esc(prev.slug)+'"><div class="pn-label">← 较早一篇</div><div class="pn-title">'+esc(prev.title)+"</div></a>":"")+
+      "</div><div>"+
+        (next?'<a class="hibit-card pn-next" href="#/blog/'+esc(next.slug)+'"><div class="pn-label">较新一篇 →</div><div class="pn-title">'+esc(next.title)+"</div></a>":"")+
+      "</div></nav>"+
+    "</div>"+
+    '<aside class="article-side">'+toc+
+      '<div class="side-card hibit-card"><div class="side-title">文章信息</div><dl class="info-dl">'+
+      '<div class="row"><dt>作者</dt><dd>SakuraiHanabi</dd></div>'+
+      '<div class="row"><dt>分类</dt><dd>'+esc(post.category)+"</dd></div>"+
+      '<div class="row"><dt>阅读时间</dt><dd class="tabular">'+estimateReadingMinutes(post.body)+" 分钟</dd></div></dl>"+
+      '<div class="side-link"><a href="#/ship-log">在思考脉络中查看关联文章 →</a></div></div>'+
+    "</aside></div></article>";
+  document.getElementById("progress-track").hidden=false;
+  updateProgress();
+}
+function updateProgress(){
+  var bar=document.getElementById("progress-bar");
+  var doc=document.documentElement;
+  var max=doc.scrollHeight-window.innerHeight;
+  var pct=max<=0?1:Math.min(1,Math.max(0,window.scrollY/max));
+  bar.style.transform="scaleX("+pct+")";
+}
+window.addEventListener("scroll",function(){
+  if(!document.getElementById("progress-track").hidden)updateProgress();
+},{passive:true});
+
+function shipGraph(){
+  var counts={},slugSet={};
+  POSTS.forEach(function(p){slugSet[p.slug]=true;});
+  var nodes=POSTS.map(function(post){
+    var key=post.planet||post.category;
+    var base=PLANET_CLUSTERS[post.planet]||{x:50,y:50};
+    var idx=counts[key]||0;counts[key]=idx+1;
+    var angle=idx*2.1,radius=idx===0?0:12;
+    return {slug:post.slug,title:post.title,category:post.category,description:post.description,pubDate:post.pubDate,
+      x:Math.max(12,Math.min(88,base.x+Math.cos(angle)*radius)),
+      y:Math.max(16,Math.min(84,base.y+Math.sin(angle)*radius)),
+      connections:(post.connections||[]).filter(function(t){return slugSet[t]&&t!==post.slug;})};
+  });
+  var seen={},edges=[];
+  nodes.forEach(function(node){
+    node.connections.forEach(function(target){
+      var key=[node.slug,target].sort().join("::");
+      if(!seen[key]){seen[key]=true;edges.push({from:node.slug,to:target});}
+    });
+  });
+  return {nodes:nodes,edges:edges};
+}
+function viewShipLog(){
+  document.title="思考脉络 · SakuraiHanabi";
+  var graph=shipGraph(),nodes=graph.nodes,edges=graph.edges;
+  var selected=null;
+  nodes.forEach(function(n){if(n.slug===state.shipSelected)selected=n;});
+  if(!selected)selected=nodes[0];
+  var connected={};
+  if(selected){
+    selected.connections.forEach(function(s){connected[s]=true;});
+    edges.forEach(function(e){
+      if(e.from===selected.slug)connected[e.to]=true;
+      if(e.to===selected.slug)connected[e.from]=true;
+    });
+  }
+  var cats=CATEGORIES.map(function(cat){
+    var active=state.shipCategory===cat;
+    return '<button type="button" class="cat-btn'+(active?" active":"")+'" data-ship-cat="'+esc(cat)+'" aria-pressed="'+active+'">'+esc(cat)+"</button>";
+  }).join("");
+  var lines=edges.map(function(edge){
+    var from=null,to=null;
+    nodes.forEach(function(n){if(n.slug===edge.from)from=n;if(n.slug===edge.to)to=n;});
+    if(!from||!to)return "";
+    var hi=selected&&(edge.from===selected.slug||edge.to===selected.slug);
+    return '<line x1="'+from.x+'" y1="'+from.y+'" x2="'+to.x+'" y2="'+to.y+'" stroke="'+(hi?"#C25224":"currentColor")+'" stroke-opacity="'+(hi?0.85:0.16)+'" stroke-width="'+(hi?0.55:0.3)+'"'+(hi?"":' stroke-dasharray="1.2 1.2"')+"/>";
+  }).join("");
+  var nodeHtml=nodes.map(function(node){
+    var isSel=selected&&selected.slug===node.slug;
+    var isConn=!!connected[node.slug];
+    var matches=state.shipCategory==="全部"||node.category===state.shipCategory;
+    var cls="ship-node"+(isSel?" selected":isConn?" connected":"")+(matches?"":" dim")+(node.x>=75?" edge-r":"");
+    return '<button type="button" class="'+cls+'" style="left:'+node.x+"%;top:"+node.y+'%" data-ship-node="'+esc(node.slug)+'" aria-label="查看节点 '+esc(node.title)+'" aria-pressed="'+!!isSel+'">'+
+      '<span class="node-cat"><span class="node-dot" style="background:'+(CATEGORY_COLORS[node.category]||"#C25224")+'"></span><span>'+esc(node.category)+"</span></span>"+
+      '<span class="node-title">'+esc(node.title)+"</span></button>";
+  }).join("");
+  var related=Object.keys(connected).map(function(slug){
+    var target=null;nodes.forEach(function(n){if(n.slug===slug)target=n;});
+    return target?'<button type="button" data-ship-node="'+esc(slug)+'">'+esc(target.title)+"</button>":"";
+  }).join("");
+  var inspector=selected?
+    '<div><div class="inspector-meta">'+ICONS.branch+"<span>"+esc(selected.category)+'</span><span aria-hidden="true">·</span><span class="font-mono tabular">'+esc(selected.pubDate)+"</span></div>"+
+    "<h2>"+esc(selected.title)+"</h2>"+
+    '<p class="desc">'+esc(selected.description)+"</p>"+
+    (related?'<div class="related"><div class="related-label">关联阅读</div>'+related+"</div>":"")+"</div>"+
+    '<a class="hibit-btn btn-primary read-full" href="#/blog/'+esc(selected.slug)+'"><span>阅读全文</span><span aria-hidden="true">↗</span></a>'
+    :'<p class="desc">暂无可展示的文章节点。</p>';
+  app.innerHTML='<section class="wrap page">'+
+    '<header class="page-head"><p class="eyebrow">思考脉络 · 致敬《星际拓荒》飞船日志</p><h1>文章与线索关联图</h1>'+
+    '<p class="sub">文章不只按时间先后堆砌，也像飞船日志里的线索那样彼此相连。点击任意节点即可查看摘要与关联篇目。</p></header>'+
+    '<div class="ship-toolbar"><div class="cat-group" role="group" aria-label="脉络分类过滤">'+cats+"</div>"+
+    '<p class="ship-count tabular">'+nodes.length+" 篇文章 · "+edges.length+" 条脉络连线</p></div>"+
+    '<div class="ship-grid"><div class="ship-board-wrap hibit-card"><div class="ship-board">'+
+      '<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+lines+"</svg>"+nodeHtml+
+    "</div></div>"+
+    '<aside class="ship-inspector hibit-card" aria-label="节点详情面板">'+inspector+"</aside></div></section>";
+
+}
+
+function viewAbout(){
+  document.title="关于 · SakuraiHanabi";
+  app.innerHTML='<section class="wrap about">'+
+    '<header class="about-head"><div class="about-avatar hibit-frame"><img src="img7.jpg" alt="SakuraiHanabi Hi-Bit 像素头像" class="pixelated"></div>'+
+    '<div><p class="eyebrow">关于站长</p><h1>SakuraiHanabi</h1>'+
+    '<p class="bio">独立开发者与极简主义爱好者。喜欢用干净的代码和纯静态文档，保存对宇宙、游戏设计与技术折腾的思考。</p></div></header>'+
+    '<div class="about-blocks">'+
+      "<div><h2>01. 零数据库与沙盒服务器</h2><p>整站由 Astro 静态生成，所有文章以纯 Markdown 文件存放在源码目录中。构建后可直接部署到个人沙盒服务器或任何静态主机，不依赖外部数据库。</p></div>"+
+      "<div><h2>02. 角落里的 Hi-Bit 像素工艺与《星际拓荒》致敬</h2><p>我偏爱 16-bit / 32-bit Hi-Bit 作品里温和细腻的像素手绘感——保留极简纸墨留白与阅读舒适度的同时，在头像、观测窗插画、小图标和按键压感上加入利落的硬边像素边框；而在细节深处，也只安静保留了几处对《星际拓荒》（Outer Wilds）的致敬：首页的“22:00”轨道标记、页脚的 16-bit 篝火弦音，以及用线索串联文章的「思考脉络」页。</p></div>"+
+    "</div>"+
+    '<div class="about-contact font-pixel"><span class="label">来信联络</span><div class="links">'+
+    '<a class="accent" href="mailto:sakuraihanabiovo@gmail.com">sakuraihanabiovo@gmail.com</a>'+
+    '<a href="#" data-rss>RSS 订阅</a></div></div></section>';
+  }
+
+var TEMPLATE_CONTENT="## 写在前面\n\n在沙盒服务器的安静夜晚，记录下关于今天折腾与思考的片段。\n\n## 几点笔记\n\n- **零数据库架构**：用纯静态 Markdown 文件维护内容，清晰而持久。\n- **保持好奇**：哪怕推倒重来，每一次探索的经验都会留下来。\n\n> “宇宙很大，慢慢去探索吧。”";
+function validateDraft(w){
+  var errors={};
+  if(!w.title||w.title.trim().length<2)errors.title="请输入至少 2 个字符的文章标题";
+  if(!w.description||w.description.trim().length<6)errors.description="请输入至少 6 个字符的简要摘要";
+  if(!w.content||w.content.trim().length<10)errors.content="正文内容至少需要 10 个字符";
+  return {valid:Object.keys(errors).length===0,errors:errors};
+}
+function buildFrontmatter(w){
+  var safeTitle=w.title.trim().replace(/"/g,'\\"');
+  var safeDesc=w.description.trim().replace(/"/g,'\\"');
+  var dateStr=new Date().toISOString().slice(0,10);
+  return ["---",'title: "'+safeTitle+'"','description: "'+safeDesc+'"',"pubDate: "+dateStr,'category: "'+w.category+'"',"featured: false","connections: []","---","",w.content.trim(),""].join("\n");
+}
+function draftListHtml(){
+  if(state.drafts.length===0){
+    return '<p class="draft-empty">暂无本地草稿。点击“保存到本地列表”后，草稿会保存在当前页面会话中，并可直接进入“文章”页面预览；导出 .md 文件即可长期保存。</p>';
+  }
+  return '<div class="draft-list">'+state.drafts.map(function(d){
+    return '<div class="draft-row"><div><div class="post-meta"><span>'+esc(d.category)+'</span><span aria-hidden="true">·</span><span class="font-mono tabular">'+esc(d.pubDate)+"</span></div>"+
+      '<div class="draft-title">'+esc(d.title)+"</div></div>"+
+      '<div class="draft-actions"><button type="button" class="small-btn" data-load-draft="'+esc(d.slug)+'">载入编辑</button>'+
+      '<button type="button" class="small-btn danger" data-delete-draft="'+esc(d.slug)+'" aria-label="删除草稿 '+esc(d.title)+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>删除</span></button></div></div>';
+  }).join("")+"</div>";
+}
+function viewWrite(){
+  document.title="Markdown 写作台 · SakuraiHanabi";
+  var w=state.write;
+  var catOptions=["随笔手记","前端工程","空间设计","星际拓荒"].map(function(c){
+    return '<option value="'+c+'"'+(w.category===c?" selected":"")+">"+c+"</option>";
+  }).join("");
+  function err(key){return w.errors[key]?'<p class="field-error" role="alert">'+esc(w.errors[key])+"</p>":"";}
+  app.innerHTML='<section class="wrap page">'+
+    '<header class="page-head"><p class="eyebrow">Markdown 写作台</p><h1>写下新文章</h1>'+
+    '<p class="sub">草稿保存在当前页面会话中；写完后可一键导出带有 Frontmatter 的 <code>.md</code> 文件，放入沙盒服务器目录即可发布。</p></header>'+
+    '<form id="write-form" novalidate>'+
+    '<div class="meta-card hibit-card"><div class="meta-card-head"><h2>文章元信息 (Frontmatter)</h2>'+
+      '<button type="button" class="template-btn" id="template-btn" data-action="template"><span style="color:var(--accent);display:inline-flex"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></svg></span><span>载入文章模板</span></button></div>'+
+      '<div class="meta-grid">'+
+        '<div class="meta-title"><label class="field-label" for="draft-title">文章标题 *</label>'+
+        '<input id="draft-title" class="plain-input" type="text" value="'+esc(w.title)+'" placeholder="例如：用 Astro 搭建零数据库博客">'+err("title")+"</div>"+
+        '<div class="meta-desc"><label class="field-label" for="draft-description">简要摘要 *</label>'+
+        '<input id="draft-description" class="plain-input" type="text" value="'+esc(w.description)+'" placeholder="一两句话概括这篇文章的核心内容">'+err("description")+"</div>"+
+        '<div class="meta-cat"><label class="field-label" for="draft-category">文章分类</label>'+
+        '<select id="draft-category" class="plain-input">'+catOptions+"</select></div>"+
+      "</div></div>"+
+    '<div class="editor-grid">'+
+      '<div class="editor-card hibit-card"><div class="editor-head"><label class="field-label" for="draft-content">Markdown 正文 *</label>'+
+      '<span class="reading-note font-mono tabular" id="reading-note">约 '+estimateReadingMinutes(w.content)+" 分钟阅读</span></div>"+
+      '<textarea id="draft-content" class="md" rows="15" placeholder="使用标准 Markdown 语法书写正文...">'+esc(w.content)+"</textarea>"+err("content")+"</div>"+
+      '<div class="editor-card preview hibit-card"><div class="preview-head"><span style="color:var(--accent);display:inline-flex"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span><span>实时排版预览</span></div>'+
+      '<div id="md-preview">'+previewHtml(w.content)+"</div></div>"+
+    "</div>"+
+    '<div class="action-bar"><div class="action-group">'+
+      '<button type="submit" class="hibit-btn btn-primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span>保存到本地列表</span></button>'+
+      '<button type="button" class="hibit-btn btn-ghost" id="export-btn" data-action="export"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>导出 Astro .md 文件</span></button>'+
+    "</div>"+
+    (w.status?'<p class="status-msg" role="status">'+esc(w.status)+"</p>":"")+
+    "</div></form>"+
+    '<section class="draft-box" aria-label="本地已保存草稿"><div class="draft-box-head"><h2>本地草稿箱</h2>'+
+    '<span class="draft-count tabular">'+state.drafts.length+" 篇本地草稿</span></div>"+
+    draftListHtml()+"</section></section>";
+
+}
+function previewHtml(md){
+  if(!String(md||"").trim())return '<p class="preview-empty">在左侧输入 Markdown 正文，这里将实时呈现排版效果…</p>';
+  return '<div class="hearth-prose">'+renderMarkdown(md)+"</div>";
+}
+
+/* ---------- RSS (generated download, same content as rss.xml.ts) ---------- */
+function downloadRss(e){
+  if(e)e.preventDefault();
+  var items=POSTS.map(function(p){
+    return "    <item>\n      <title>"+esc(p.title)+"</title>\n      <link>https://sakuraihanabi.blog/blog/"+esc(p.slug)+"/</link>\n      <guid>https://sakuraihanabi.blog/blog/"+esc(p.slug)+"/</guid>\n      <pubDate>"+new Date(p.pubDate+"T00:00:00Z").toUTCString()+"</pubDate>\n      <description>"+esc(p.description)+"</description>\n    </item>";
+  }).join("\n");
+  var xml='<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>SakuraiHanabi · 个人博客</title>\n    <description>SakuraiHanabi 的极简个人博客 —— 记录前端工程、空间设计与日常随笔。</description>\n    <link>https://sakuraihanabi.blog/</link>\n'+items+"\n  </channel>\n</rss>\n";
+  attemptDownload("rss.xml",xml,"application/rss+xml;charset=utf-8");
+  openDownloadModal("RSS 订阅文件","rss.xml",xml);
+}
+
+/* ---------- theme toggle (session only) ---------- */
+var themeBtn=document.getElementById("theme-btn");
+function renderThemeBtn(){
+  var dark=state.theme==="dark";
+  themeBtn.innerHTML=(dark?ICONS.sun:ICONS.moon)+"<span>"+(dark?"浅色模式":"夜间模式")+"</span>";
+  themeBtn.setAttribute("aria-label",dark?"切换到浅色模式":"切换到夜间模式");
+}
+var themeAnimTimer=null;
+function toggleTheme(){
+  var root=document.documentElement;
+  var reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!reduceMotion){
+    /* arm the color transitions first and commit them with a reflow,
+       then flip the palette so the browser animates between the two */
+    root.classList.add("theme-anim");
+    void root.offsetWidth;
+    if(themeAnimTimer!==null)window.clearTimeout(themeAnimTimer);
+    themeAnimTimer=window.setTimeout(function(){
+      root.classList.remove("theme-anim");
+      themeAnimTimer=null;
+    },1060);
+  }
+  state.theme=state.theme==="dark"?"light":"dark";
+  root.classList.toggle("dark",state.theme==="dark");
+  renderThemeBtn();
+}
+document.documentElement.classList.toggle("dark",state.theme==="dark");
+renderThemeBtn();
+
+/* ---------- campfire audio ----------
+   Plays the uploaded MP3 (campfire.mp3), looping.
+   The bytes are loaded with fetch() and played from a blob URL,
+   not via new Audio(url): native media loading bypasses the
+   preview's asset channel (the same reason the pixel font above
+   is fetched), so direct playback failed there with the button
+   falling back to "音效不可用". fetch() resolves the local asset
+   on both desktop preview and mobile, and the blob also sidesteps
+   any served content-type / range-request quirks. The 13 MB file
+   stays off the wire until the visitor presses the button, and
+   the blob is cached so later toggles start instantly. */
+var campfireBtn=document.getElementById("campfire-btn");
+var campfireAudio=new Audio();
+campfireAudio.loop=true;
+campfireAudio.preload="auto";
+var playing=false;
+var campfireLoading=false;
+var campfireFetching=false;
+var campfireWanted=false;
+var campfireBlobUrl=null;
+function renderCampfireBtn(){
+  var label=playing?"弦音轻响中":(campfireLoading?"弦音加载中…":"篝火弦音");
+  campfireBtn.innerHTML=ICONS.campfire+"<span>"+label+"</span>";
+  campfireBtn.classList.toggle("on",playing||campfireLoading);
+  campfireBtn.setAttribute("aria-pressed",String(playing||campfireLoading));
+  campfireBtn.setAttribute("aria-label",(playing||campfireLoading)?"关闭篝火弦音":"开启篝火弦音");
+}
+function showAudioUnavailable(){
+  playing=false;campfireLoading=false;campfireWanted=false;
+  renderCampfireBtn();
+  var cs=campfireBtn.querySelector("span");if(cs)cs.textContent="音效不可用";
+}
+function playCampfire(){
+  var pp=campfireAudio.play();
+  if(pp&&pp.catch)pp.catch(function(err){
+    /* A pause() interrupting a pending play() rejects with
+       AbortError; that is the visitor toggling off, not a failure. */
+    if(err&&err.name==="AbortError")return;
+    showAudioUnavailable();
+  });
+}
+function loadCampfireThenPlay(){
+  campfireLoading=true;renderCampfireBtn();
+  if(campfireFetching)return;
+  campfireFetching=true;
+  fetch("campfire.mp3")
+    .then(function(r){ if(!r.ok) throw new Error("audio "+r.status); return r.blob(); })
+    .then(function(blob){
+      campfireFetching=false;
+      campfireBlobUrl=URL.createObjectURL(
+        blob.type?blob:new Blob([blob],{type:"audio/mpeg"}));
+      campfireAudio.src=campfireBlobUrl;
+      campfireLoading=false;
+      if(campfireWanted)playCampfire();else renderCampfireBtn();
+    })
+    .catch(function(){
+      /* fetch path failed; last resort is the direct URL, which
+         works wherever native media loading reaches the asset. */
+      campfireFetching=false;
+      campfireLoading=false;
+      if(!campfireWanted){renderCampfireBtn();return;}
+      campfireAudio.src="campfire.mp3";
+      playCampfire();
+    });
+}
+campfireAudio.addEventListener("play",function(){playing=true;campfireLoading=false;renderCampfireBtn();});
+campfireAudio.addEventListener("pause",function(){playing=false;renderCampfireBtn();});
+campfireAudio.addEventListener("error",function(){
+  if(campfireWanted&&campfireAudio.src)showAudioUnavailable();
+});
+function toggleCampfire(){
+  if(playing||campfireLoading||!campfireAudio.paused){
+    campfireWanted=false;
+    campfireAudio.pause();
+    playing=false;
+    campfireLoading=false;
+    renderCampfireBtn();
+  }else{
+    campfireWanted=true;
+    if(campfireBlobUrl||campfireAudio.src)playCampfire();
+    else loadCampfireThenPlay();
+  }
+}
+renderCampfireBtn();
+
+/* ---------- mobile menu ---------- */
+var menuBtn=document.getElementById("menu-btn");
+var drawer=document.getElementById("mobile-drawer");
+function toggleMenu(){
+  var open=drawer.classList.toggle("open");
+  menuBtn.setAttribute("aria-expanded",String(open));
+}
+function closeDrawer(){
+  drawer.classList.remove("open");
+  menuBtn.setAttribute("aria-expanded","false");
+}
+
+/* ---------- central interaction layer ----------
+   Every click is resolved here, in the capture phase, instead of
+   per-element onclick handlers: navigation renders directly rather
+   than waiting only for hashchange, and if a transparent layer in
+   the preview shell covers the page, the intended control is found
+   underneath the covering element. */
+var lastRoutedHash=null;
+var exportState={filename:"",content:"",url:null};
+function closeModal(){
+  var root=document.getElementById("modal-root");
+  if(root)root.innerHTML="";
+  if(exportState.url){try{URL.revokeObjectURL(exportState.url);}catch(e){}exportState.url=null;}
+}
+function attemptDownload(filename,content,mime){
+  try{
+    var blob=new Blob([content],{type:mime});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");
+    a.href=url;a.download=filename;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+  }catch(e){}
+}
+function openDownloadModal(title,filename,content){
+  exportState.filename=filename;exportState.content=content;
+  var url=null;
+  try{url=URL.createObjectURL(new Blob([content],{type:"text/plain;charset=utf-8"}));}catch(e){}
+  exportState.url=url;
+  var root=document.getElementById("modal-root");
+  root.innerHTML='<div class="modal-backdrop" data-close><div class="modal hibit-frame" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
+    '<div class="modal-head"><div><div class="post-meta"><span class="local-label">文件导出</span></div>'+
+    '<h3>'+esc(title)+'</h3></div>'+
+    '<button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭导出窗口"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button></div>'+
+    '<p class="post-desc">已尝试自动下载 '+esc(filename)+'。如果浏览器没有开始下载，点下面的按钮保存，或复制全文手动保存。</p>'+
+    '<div class="modal-actions">'+
+    (url?'<a class="hibit-btn btn-primary" href="'+url+'" download="'+esc(filename)+'">下载 '+esc(filename)+'</a>':"")+
+    '<button type="button" class="hibit-btn btn-ghost" data-action="copy-export"><span>复制全文</span></button>'+
+    '<button type="button" class="hibit-btn btn-ghost" data-action="close-modal">关闭</button></div>'+
+    '<textarea class="export-text" readonly aria-label="'+esc(filename)+' 全文">'+esc(content)+'</textarea>'+
+    '</div></div>';
+}
+function copyText(text,btn,doneLabel){
+  function feedback(ok){
+    if(!btn)return;
+    var span=btn.querySelector("span")||btn;
+    var original=span.textContent;
+    span.textContent=ok?doneLabel:"复制失败，请手动复制";
+    setTimeout(function(){span.textContent=original;},2200);
+  }
+  function fallback(){
+    try{
+      var ta=document.createElement("textarea");
+      ta.value=text;ta.setAttribute("readonly","");
+      ta.style.position="fixed";ta.style.top="0";ta.style.left="0";ta.style.opacity="0";
+      document.body.appendChild(ta);
+      ta.focus();ta.select();
+      var ok=document.execCommand("copy");
+      ta.remove();
+      feedback(!!ok);
+    }catch(e){feedback(false);}
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){feedback(true);}).catch(fallback);
+  }else fallback();
+}
+function scrollDownToContent(){
+  var target=document.getElementById("home-content");
+  if(!target)return;
+  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var before=window.scrollY||0;
+  var y=target.getBoundingClientRect().top+before;
+  try{target.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});}catch(e){}
+  setTimeout(function(){
+    if(Math.abs((window.scrollY||0)-before)<4&&y>before+4)window.scrollTo(0,y);
+  },reduce?60:650);
+}
+function navigate(hash){
+  closeDrawer();
+  if(window.location.hash!==hash){
+    try{window.location.hash=hash;}catch(e){}
+  }
+  route(hash);
+  window.scrollTo(0,0);
+}
+function routeFromLink(el){
+  var href=el.getAttribute("href")||"";
+  if(href.indexOf("#/")===0)return href;
+  var dr=el.getAttribute("data-route")||"";
+  if(dr.indexOf("#/")===0)return dr;
+  var label=(el.getAttribute("aria-label")||el.textContent||"").trim();
+  var map={"首页":"#/","文章":"#/blog","脉络":"#/ship-log","关于":"#/about","写作台":"#/write","关于我":"#/about","写新文章":"#/write","浏览全部文章":"#/blog","查看思考脉络 →":"#/ship-log","SakuraiHanabi":"#/"};
+  if(map[label])return map[label];
+  for(var i=0;i<POSTS.length;i++){
+    if(label===POSTS[i].title||label==="阅读 "+POSTS[i].title)return "#/blog/"+POSTS[i].slug;
+  }
+  return null;
+}
+function saveDraft(){
+  var w=state.write;
+  var v=validateDraft(w);w.errors=v.errors;
+  if(!v.valid){w.status=null;viewWrite();return;}
+  var draft={
+    slug:slugifyTitle(w.title)+"-"+String(Date.now()).slice(-4),
+    title:w.title.trim(),description:w.description.trim(),
+    pubDate:new Date().toISOString().slice(0,10),category:w.category,
+    connections:[],content:w.content.trim(),body:w.content.trim(),isLocal:true
+  };
+  state.drafts=[draft].concat(state.drafts);
+  w.status="已保存到本地列表，并同步显示在“文章”列表顶部。";
+  viewWrite();
+}
+function exportDraft(){
+  var w=state.write;
+  var v=validateDraft(w);w.errors=v.errors;
+  if(!v.valid){w.status=null;viewWrite();return;}
+  var filename=slugifyTitle(w.title)+".md";
+  var content=buildFrontmatter(w);
+  attemptDownload(filename,content,"text/markdown;charset=utf-8");
+  w.status="已导出标准 Astro .md 文件，放入 src/content/blog/ 即可构建上线。";
+  viewWrite();
+  openDownloadModal("导出 Astro .md 文件",filename,content);
+}
+function applyTemplate(){
+  var w=state.write;
+  if(!w.title.trim())w.title="周末的静态博客搭建笔记";
+  if(!w.description.trim())w.description="记录一次沙盒服务器上的静态博客部署与排版整理。";
+  w.content=TEMPLATE_CONTENT;w.errors={};w.status="已填入文章模板。";
+  viewWrite();
+}
+function loadDraft(slug){
+  var w=state.write,draft=null;
+  state.drafts.forEach(function(d){if(d.slug===slug)draft=d;});
+  if(!draft)return;
+  w.title=draft.title;w.description=draft.description;w.category=draft.category;w.content=draft.content;
+  w.errors={};w.status="已载入草稿「"+draft.title+"」到编辑器。";
+  viewWrite();window.scrollTo(0,0);
+}
+function deleteDraft(slug){
+  state.drafts=state.drafts.filter(function(d){return d.slug!==slug;});
+  state.write.status="已删除该本地草稿。";
+  viewWrite();
+}
+function previewDraft(slug){
+  var draft=null;
+  state.drafts.forEach(function(d){if(d.slug===slug)draft=d;});
+  if(draft)openDraftModal(draft);
+}
+var INTERACTIVE_SELECTOR="a,button,input,select,textarea,label,[data-action],[data-rss],[data-ship-cat],[data-ship-node],[data-toc],[data-load-draft],[data-delete-draft]";
+function interactiveOf(node){
+  if(!node||node.nodeType!==1||!node.closest)return null;
+  return node.closest(INTERACTIVE_SELECTOR);
+}
+function resolveClickTarget(e,modalOpen){
+  var el=interactiveOf(e.target);
+  if(el)return{el:el,bypass:false};
+  if(typeof e.clientX!=="number"||!document.elementsFromPoint)return{el:null,bypass:false};
+  var stack=document.elementsFromPoint(e.clientX,e.clientY)||[];
+  var modalRoot=document.getElementById("modal-root");
+  for(var i=0;i<stack.length;i++){
+    var cand=interactiveOf(stack[i]);
+    if(!cand)continue;
+    if(modalOpen&&!(modalRoot&&modalRoot.contains(cand)))continue;
+    return{el:cand,bypass:true};
+  }
+  return{el:null,bypass:false};
+}
+function handleAction(action,el,e){
+  if(action==="scroll-down"){e.preventDefault();scrollDownToContent();return true;}
+  if(action==="close-modal"){e.preventDefault();closeModal();return true;}
+  if(action==="copy-export"){e.preventDefault();copyText(exportState.content,el,"已复制全文");return true;}
+  if(action==="set-category"){e.preventDefault();state.blogCategory=el.getAttribute("data-cat");viewBlog();return true;}
+  if(action==="reset-filters"){e.preventDefault();state.blogCategory="全部";state.blogQuery="";viewBlog();return true;}
+  if(action==="preview-draft"){e.preventDefault();previewDraft(el.getAttribute("data-slug"));return true;}
+  if(action==="like"){e.preventDefault();var s1=state.currentSlug;if(s1){state.liked[s1]=!state.liked[s1];viewArticle(s1);}return true;}
+  if(action==="bookmark"){e.preventDefault();var s2=state.currentSlug;if(s2){state.bookmarked[s2]=!state.bookmarked[s2];viewArticle(s2);}return true;}
+  if(action==="copy-title"){e.preventDefault();var post=findPost(state.currentSlug);if(post)copyText(post.title,el,"已复制标题");return true;}
+  if(action==="template"){e.preventDefault();applyTemplate();return true;}
+  if(action==="export"){e.preventDefault();exportDraft();return true;}
+  return false;
+}
+document.addEventListener("click",function(e){
+  if(e.button!==undefined&&e.button!==0)return;
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  var modalRoot=document.getElementById("modal-root");
+  var modalOpen=!!(modalRoot&&modalRoot.firstChild);
+  if(modalOpen&&modalRoot.contains(e.target)){
+    var inner=interactiveOf(e.target);
+    if(inner&&inner.getAttribute("data-action")==="close-modal"){e.preventDefault();closeModal();}
+    else if(inner&&inner.getAttribute("data-action")==="copy-export"){e.preventDefault();copyText(exportState.content,inner,"已复制全文");}
+    else if(e.target.hasAttribute&&e.target.hasAttribute("data-close")){e.preventDefault();closeModal();}
+    return;
+  }
+  var resolved=resolveClickTarget(e,modalOpen);
+  var el=resolved.el;
+  if(!el){
+    if(modalOpen){e.preventDefault();closeModal();}
+    return;
+  }
+  var tag=(el.tagName||"").toUpperCase();
+  if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA"){
+    if(resolved.bypass){e.preventDefault();el.focus();}
+    return;
+  }
+  if(tag==="LABEL"){
+    if(resolved.bypass){
+      var forId=el.getAttribute("for");
+      var control=forId?document.getElementById(forId):el.querySelector("input,select,textarea");
+      if(control){e.preventDefault();control.focus();}
+    }
+    return;
+  }
+  if(el.hasAttribute("data-rss")){e.preventDefault();downloadRss(e);return;}
+  var action=el.getAttribute("data-action");
+  if(action&&handleAction(action,el,e))return;
+  if(el.hasAttribute("data-ship-cat")){e.preventDefault();state.shipCategory=el.getAttribute("data-ship-cat");viewShipLog();return;}
+  if(el.hasAttribute("data-ship-node")){e.preventDefault();state.shipSelected=el.getAttribute("data-ship-node");viewShipLog();return;}
+  if(el.hasAttribute("data-toc")){
+    e.preventDefault();
+    var tocTarget=document.getElementById(el.getAttribute("data-toc"));
+    if(tocTarget)tocTarget.scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+  if(el.hasAttribute("data-load-draft")){e.preventDefault();loadDraft(el.getAttribute("data-load-draft"));return;}
+  if(el.hasAttribute("data-delete-draft")){e.preventDefault();deleteDraft(el.getAttribute("data-delete-draft"));return;}
+  if(el.id==="theme-btn"){e.preventDefault();toggleTheme();return;}
+  if(el.id==="campfire-btn"){e.preventDefault();toggleCampfire();return;}
+  if(el.id==="menu-btn"){e.preventDefault();toggleMenu();return;}
+  if(tag==="A"){
+    if(el.hasAttribute("download")){
+      if(resolved.bypass){e.preventDefault();el.click();}
+      return;
+    }
+    var hash=routeFromLink(el);
+    if(hash){e.preventDefault();navigate(hash);return;}
+    var href=el.getAttribute("href")||"";
+    if(href==="#home-content"){e.preventDefault();scrollDownToContent();return;}
+    if(href==="#"||href===""){e.preventDefault();return;}
+    if(resolved.bypass){e.preventDefault();el.click();}
+    return;
+  }
+  if(tag==="BUTTON"&&el.type==="submit"&&resolved.bypass){
+    var form=el.closest("form");
+    if(form&&form.id==="write-form"){e.preventDefault();saveDraft();}
+    return;
+  }
+},true);
+document.addEventListener("input",function(e){
+  var t=e.target;
+  if(!t||!t.id)return;
+  if(t.id==="blog-search-input"){
+    state.blogQuery=t.value;
+    var p=blogListHtml();
+    var count=document.getElementById("blog-count");
+    var list=document.getElementById("blog-list");
+    if(count)count.innerHTML=p.count;
+    if(list)list.innerHTML=p.list;
+  }else if(t.id==="draft-title"){state.write.title=t.value;}
+  else if(t.id==="draft-description"){state.write.description=t.value;}
+  else if(t.id==="draft-content"){
+    state.write.content=t.value;
+    var preview=document.getElementById("md-preview");
+    if(preview)preview.innerHTML=previewHtml(t.value);
+    var note=document.getElementById("reading-note");
+    if(note)note.textContent="约 "+estimateReadingMinutes(t.value)+" 分钟阅读";
+  }
+});
+document.addEventListener("change",function(e){
+  if(e.target&&e.target.id==="draft-category")state.write.category=e.target.value;
+});
+document.addEventListener("submit",function(e){
+  if(e.target&&e.target.id==="write-form"){e.preventDefault();saveDraft();}
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape")closeModal();
+});
+
+/* ---------- router ---------- */
+function route(forceHash){
+  var hash=forceHash||window.location.hash||"#/";
+  if(hash!=="#/"&&hash.indexOf("#/")!==0){
+    if(lastRoutedHash!==null)return;
+    hash="#/";
+  }
+  if(!forceHash&&hash===lastRoutedHash)return;
+  lastRoutedHash=hash;
+  var path=hash.replace(/^#/,"")||"/";
+  document.getElementById("progress-track").hidden=true;
+  closeModal();
+  if(path==="/"||path===""){renderNav("home");viewHome();}
+  else if(path==="/blog"){renderNav("blog");viewBlog();}
+  else if(path.indexOf("/blog/")===0){renderNav("blog");viewArticle(decodeURIComponent(path.slice(6)));}
+  else if(path==="/ship-log"){renderNav("ship");viewShipLog();}
+  else if(path==="/about"){renderNav("about");viewAbout();}
+  else if(path==="/write"){renderNav("");viewWrite();}
+  else{renderNav("home");viewHome();}
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",function(){route();});
+window.addEventListener("popstate",function(){route();});
+route();
+
+</script>
+</body>
+</html>
