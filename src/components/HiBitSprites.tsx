@@ -190,3 +190,32 @@ export function PixelMessageIcon({ className = 'w-4 h-4' }: SpriteProps) {
     </svg>
   );
 }
+
+export function PixelRocketIcon({ className = 'w-4 h-4' }: SpriteProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      shapeRendering="crispEdges"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* 尖顶 */}
+      <rect x="7" y="1" width="2" height="1" fill="#E37E4E" />
+      <rect x="6" y="2" width="4" height="1" fill="#C25224" />
+      {/* 陶土红箭身 */}
+      <rect x="6" y="3" width="4" height="6" fill="#C25224" />
+      {/* 琥珀舷窗 */}
+      <rect x="7" y="4" width="2" height="2" fill="#F2B866" />
+      {/* 橙色腰带 */}
+      <rect x="6" y="7" width="4" height="1" fill="#E37E4E" />
+      {/* 两侧尾翼 */}
+      <rect x="4" y="8" width="2" height="2" fill="#5C4438" />
+      <rect x="10" y="8" width="2" height="2" fill="#5C4438" />
+      {/* 喷口 */}
+      <rect x="6" y="9" width="4" height="1" fill="#C25224" />
+      {/* 小火焰 */}
+      <rect x="7" y="10" width="2" height="1" fill="#F2B866" />
+      <rect x="7" y="11" width="2" height="1" fill="#E37E4E" />
+    </svg>
+  );
+}
