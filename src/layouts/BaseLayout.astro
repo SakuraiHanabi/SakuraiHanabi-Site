@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import ThemeToggle from '../components/ThemeToggle';
 import CampfireAudioToggle from '../components/CampfireAudioToggle';
+import RocketBackToTop from '../components/RocketBackToTop';
 import { PixelStarOrbitIcon } from '../components/HiBitSprites';
 
 interface Props {
@@ -277,6 +278,9 @@ function isActive(href: string, path: string): boolean {
           <ThemeToggle client:load />
         </div>
       </div>
+      <!-- 火箭回到顶部：固定在右下角悬浮（样式见 global.css 的 .rocket-top-btn），
+           放在持久化页脚里，局部导航切页时不重挂；篝火按钮在页脚里是行内按钮，不会重叠 -->
+      <RocketBackToTop client:load />
     </footer>
 
     <script is:inline>
