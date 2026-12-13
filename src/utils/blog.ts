@@ -23,6 +23,8 @@ export interface BlogPostSummary {
   planet?: OuterWildsPlanet;
   frequency?: SignalFrequency;
   coverImage?: string;
+  coverImageWebp?: string; // 构建时自动转出的 WebP 地址（/_astro/xxx.webp）
+  coverImageJpg?: string; // 构建时自动转出的 JPG 回落地址（/_astro/xxx.jpg）
   featured?: boolean;
   connections: string[];
   coordinates?: string;

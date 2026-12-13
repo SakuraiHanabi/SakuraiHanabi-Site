@@ -1,27 +1,6 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-function copyUnbundledSrcAssets() {
-  return {
-    name: 'copy-unbundled-src-assets',
-    apply: 'build',
-    closeBundle(error) {
-      if (error) return;
-      const distDir = path.resolve(__dirname, 'dist');
-      const srcAssets = path.resolve(__dirname, 'src/assets');
-      const distAssets = path.resolve(distDir, 'src/assets');
-      if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-        fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
-      }
-    },
-  };
-}
 
 export default defineConfig({
   site: process.env.APP_URL || 'https://sakuraihanabi.dpdns.org',
@@ -43,7 +22,9 @@ export default defineConfig({
   },
   integrations: [react()],
   vite: {
-    plugins: [tailwindcss(), copyUnbundledSrcAssets()],
+    // 注意：不要再加把 src/assets 原样复制进 dist 的插件，
+    // 图片走 astro:assets 优化管线，构建时自动转 WebP 并输出到 _astro/。
+    plugins: [tailwindcss()],
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
       allowedHosts: true,

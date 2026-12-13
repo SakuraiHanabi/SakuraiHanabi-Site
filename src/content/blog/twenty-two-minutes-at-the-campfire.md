@@ -5,7 +5,7 @@ pubDate: 2026-12-10
 category: "星际拓荒"
 planet: "Timber Hearth"
 frequency: "Outer Wilds Ventures"
-coverImage: "/src/assets/images/cover_outer_wilds_essay_1797130639109.webp"
+coverImage: "/src/assets/images/cover-campfire.jpg"
 featured: true
 coordinates: "TH-01 · 00:00"
 connections:

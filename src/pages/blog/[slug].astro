@@ -1,9 +1,11 @@
 ---
 import { getCollection, render } from 'astro:content';
+import { Picture } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArticleReaderTools from '../../components/ArticleReaderTools';
 import CommentBoard from '../../components/CommentBoard';
 import { estimateReadingMinutes, formatIsoDate } from '../../utils/blog';
+import { findImage } from '../../utils/optimizedImages';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -65,14 +67,15 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       </p>
     </div>
 
-    {/* Optional Cover Image */}
+    {/* 文章封面：构建时自动转 WebP，老浏览器回落到优化后的 JPG */}
     {
-      post.data.coverImage && (
+      post.data.coverImage && findImage(post.data.coverImage) && (
         <div class="mt-8 hibit-frame overflow-hidden bg-[#16181E] max-h-[420px]">
-          <img
-            src={post.data.coverImage}
+          <Picture
+            src={findImage(post.data.coverImage)!}
+            formats={['webp']}
+            fallbackFormat="jpg"
             alt={post.data.title}
-            referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
             class="w-full h-full max-h-[420px] object-cover"

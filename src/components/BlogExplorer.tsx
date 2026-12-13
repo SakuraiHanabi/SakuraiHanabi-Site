@@ -200,17 +200,33 @@ export default function BlogExplorer({ initialPosts }: BlogExplorerProps) {
                 </div>
 
                 <div className="flex items-center gap-4 shrink-0">
-                  {post.coverImage && (
+                  {post.coverImageWebp && post.coverImageJpg ? (
                     <div className="w-28 h-20 hibit-card overflow-hidden bg-[#16181E] hidden sm:block">
-                      <img
-                        src={post.coverImage}
-                        alt={post.title}
-                        referrerPolicy="no-referrer"
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover"
-                      />
+                      <picture>
+                        <source srcSet={post.coverImageWebp} type="image/webp" />
+                        <img
+                          src={post.coverImageJpg}
+                          alt={post.title}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover"
+                        />
+                      </picture>
                     </div>
+                  ) : (
+                    post.coverImage && (
+                      <div className="w-28 h-20 hibit-card overflow-hidden bg-[#16181E] hidden sm:block">
+                        <img
+                          src={post.coverImage}
+                          alt={post.title}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )
                   )}
 
                   {isLocal ? (

@@ -3,24 +3,34 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BlogExplorer from '../../components/BlogExplorer';
 import { estimateReadingMinutes, formatIsoDate, type BlogPostSummary } from '../../utils/blog';
+import { optimizedSrc } from '../../utils/optimizedImages';
 
 const entries = await getCollection('blog');
-const posts: BlogPostSummary[] = [...entries]
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-  .map((entry) => ({
-    slug: entry.id.replace(/\.md$/, ''),
-    title: entry.data.title,
-    description: entry.data.description,
-    pubDate: formatIsoDate(entry.data.pubDate),
-    category: entry.data.category,
-    planet: entry.data.planet,
-    frequency: entry.data.frequency,
-    coverImage: entry.data.coverImage,
-    featured: entry.data.featured,
-    connections: entry.data.connections,
-    coordinates: entry.data.coordinates,
-    readingMinutes: estimateReadingMinutes(entry.body ?? ''),
-  }));
+const posts: BlogPostSummary[] = await Promise.all(
+  [...entries]
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+    .map(async (entry) => ({
+      slug: entry.id.replace(/\.md$/, ''),
+      title: entry.data.title,
+      description: entry.data.description,
+      pubDate: formatIsoDate(entry.data.pubDate),
+      category: entry.data.category,
+      planet: entry.data.planet,
+      frequency: entry.data.frequency,
+      coverImage: entry.data.coverImage,
+      // 列表缩略图：构建时算出 WebP 和 JPG 两个优化地址，以字符串传给 React 组件
+      coverImageWebp: entry.data.coverImage
+        ? await optimizedSrc(entry.data.coverImage, 'webp')
+        : undefined,
+      coverImageJpg: entry.data.coverImage
+        ? await optimizedSrc(entry.data.coverImage, 'jpg')
+        : undefined,
+      featured: entry.data.featured,
+      connections: entry.data.connections,
+      coordinates: entry.data.coordinates,
+      readingMinutes: estimateReadingMinutes(entry.body ?? ''),
+    }))
+);
 ---
 
 <BaseLayout

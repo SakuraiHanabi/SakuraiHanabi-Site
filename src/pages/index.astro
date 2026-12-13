@@ -1,8 +1,10 @@
 ---
 import { getCollection } from 'astro:content';
+import { Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PixelStarOrbitIcon } from '../components/HiBitSprites';
 import { estimateReadingMinutes, formatIsoDate } from '../utils/blog';
+import { findImage } from '../utils/optimizedImages';
 
 const allPosts = await getCollection('blog');
 const sortedPosts = [...allPosts].sort(
@@ -17,11 +19,12 @@ const sortedPosts = [...allPosts].sort(
 >
   <!-- 全屏主视觉：观测窗大图满屏打底，标题压在底部 -->
   <section class="hero-full" aria-label="SakuraiHanabi 个人站首屏">
-    <img
+    <Picture
       class="hero-bg pixelated"
-      src="/src/assets/images/hibit_observatory_scene_1797132701544.webp"
+      src={findImage('/src/assets/images/observatory-scene.jpg')!}
+      formats={['webp']}
+      fallbackFormat="jpg"
       alt="SakuraiHanabi 的 Hi-Bit 阁楼观测窗与远处山谷篝火"
-      referrerPolicy="no-referrer"
       fetchpriority="high"
       decoding="async"
     />
@@ -29,10 +32,11 @@ const sortedPosts = [...allPosts].sort(
     <div class="max-w-5xl mx-auto px-4 sm:px-10 hero-in">
       <div class="flex items-center gap-3.5">
         <div class="w-12 h-12 hibit-frame overflow-hidden bg-[#16181E] shrink-0">
-          <img
-            src="/src/assets/images/hibit_sakurai_avatar_1797132701075.webp"
+          <Picture
+            src={findImage('/src/assets/images/avatar.jpg')!}
+            formats={['webp']}
+            fallbackFormat="jpg"
             alt="SakuraiHanabi Hi-Bit 像素头像"
-            referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
             class="w-full h-full object-cover pixelated"
