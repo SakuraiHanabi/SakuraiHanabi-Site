@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { PixelBookmarkIcon, PixelCampfireIcon, PixelLinkIcon } from './HiBitSprites';
 import { getTurnstileToken } from '../utils/turnstile';
@@ -15,6 +15,25 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
   const [likeBusy, setLikeBusy] = useState(false);
   const [likeError, setLikeError] = useState('');
   const [copied, setCopied] = useState(false);
+  // 点赞动画状态：点击时 pop，成功时 success（火焰跳一下、数字顶一下），失败时 error（轻晃一下）
+  const [likeAnim, setLikeAnim] = useState<'idle' | 'pop' | 'success' | 'error'>('idle');
+  const likeAnimTimer = useRef<number | null>(null);
+
+  // 动画播完后回到 idle，才能下次点击时重新触发
+  const playLikeAnim = (kind: 'pop' | 'success' | 'error', durationMs: number) => {
+    if (likeAnimTimer.current !== null) window.clearTimeout(likeAnimTimer.current);
+    setLikeAnim(kind);
+    likeAnimTimer.current = window.setTimeout(() => {
+      setLikeAnim('idle');
+      likeAnimTimer.current = null;
+    }, durationMs);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (likeAnimTimer.current !== null) window.clearTimeout(likeAnimTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -73,11 +92,13 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
     if (likeBusy) return;
     if (liked) {
       setLikeError('24 小时内已经点过赞了');
+      playLikeAnim('error', 350);
       window.setTimeout(() => setLikeError(''), 3000);
       return;
     }
     setLikeBusy(true);
     setLikeError('');
+    playLikeAnim('pop', 400);
     try {
       // 隐形验证：正常访客不弹框，拿不到 token 就当这次点赞失败
       const turnstileToken = await getTurnstileToken('like');
@@ -92,6 +113,8 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
       }
       if (typeof data.count === 'number') setLikeCount(data.count);
       setLiked(true);
+      // 成功：火焰跳一下、数字顶一下，按钮变亮表示已点上
+      playLikeAnim('success', 500);
       try {
         const list = JSON.parse(localStorage.getItem('hearth-likes') || '[]') as string[];
         if (!list.includes(slug)) {
@@ -102,6 +125,8 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
       }
     } catch (err) {
       setLikeError(err instanceof Error ? err.message : '点赞失败，请重试');
+      // 失败：按钮轻晃一下，不让人误以为点上了
+      playLikeAnim('error', 350);
       window.setTimeout(() => setLikeError(''), 3000);
     } finally {
       setLikeBusy(false);
@@ -139,15 +164,24 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
           aria-pressed={liked}
           disabled={likeBusy}
           className={`hibit-btn inline-flex items-center gap-2 px-4 py-2 min-h-[2.75rem] text-xs sm:text-sm font-medium cursor-pointer disabled:opacity-60 ${
+            likeAnim === 'pop' ? 'like-anim-pop' : likeAnim === 'success' ? 'like-anim-success' : likeAnim === 'error' ? 'like-anim-error' : ''
+          } ${
             liked
               ? 'border-[#B44A1F] bg-[#B44A1F]/10 text-[#B44A1F] dark:border-[#E37E4E] dark:text-[#E37E4E]'
               : 'bg-[#FBF6EA] dark:bg-[#161920] text-[#2A2018] dark:text-[#E8E6E1] hover:border-[#B44A1F] dark:hover:border-[#E37E4E]'
           }`}
         >
-          <PixelCampfireIcon className={`w-4 h-4 shrink-0 ${liked ? '' : 'opacity-75'}`} />
+          <PixelCampfireIcon className={`like-flame w-4 h-4 shrink-0 ${liked ? '' : 'opacity-75'}`} />
           <span>
             {likeBusy ? '验证中…' : liked ? '已喜欢' : '喜欢这篇'}
-            {likeCount !== null ? ` · ${likeCount}` : ''}
+            {likeCount !== null ? (
+              <>
+                {' · '}
+                <span className="like-count">{likeCount}</span>
+              </>
+            ) : (
+              ''
+            )}
           </span>
         </button>
         {likeError ? (
