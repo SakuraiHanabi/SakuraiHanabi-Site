@@ -5,7 +5,7 @@ pubDate: 2026-11-28
 category: "前端工程"
 planet: "Giant's Deep"
 frequency: "Hearthian Craft"
-coverImage: "/src/assets/images/cover_astro_sandbox_1797130639963.jpg"
+coverImage: "/src/assets/images/cover_astro_sandbox_1797130639963.webp"
 featured: true
 coordinates: "GD-02 · 14:15"
 connections:
