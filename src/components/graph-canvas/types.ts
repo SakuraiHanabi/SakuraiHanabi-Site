@@ -80,9 +80,9 @@ export interface DecorStar {
   alpha: number;
 }
 
-// 指针拖拽状态：拖文章节点 / 点聚合节点 / 平移视角
+// 指针拖拽状态：拖文章节点 / 点聚合节点 / 平移视角 / 双指缩放
 export interface DragState {
-  type: 'node' | 'hub' | 'pan' | null;
+  type: 'node' | 'hub' | 'pan' | 'pinch' | null;
   nodeSlug: string | null;
   hubId: string | null;
   startClientX: number;
