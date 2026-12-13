@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { PixelBookmarkIcon, PixelCampfireIcon, PixelLinkIcon } from './HiBitSprites';
+import { getTurnstileToken } from '../utils/turnstile';
 
 interface ArticleReaderToolsProps {
   slug: string;
@@ -10,6 +11,9 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
   const [progress, setProgress] = useState(0);
   const [bookmarked, setBookmarked] = useState(false);
   const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState<number | null>(null);
+  const [likeBusy, setLikeBusy] = useState(false);
+  const [likeError, setLikeError] = useState('');
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -21,6 +25,17 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
     } catch {
       // ignore storage errors
     }
+
+    // 读当前赞数（只读，不写数据库）
+    let cancelled = false;
+    fetch(`/api/likes?post=${encodeURIComponent(slug)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled && typeof data?.count === 'number') setLikeCount(data.count);
+      })
+      .catch(() => {
+        // 赞数读不到不影响阅读，只是不显示数字
+      });
 
     const onScroll = () => {
       const scrollTop = window.scrollY;
@@ -34,7 +49,10 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
 
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('scroll', onScroll);
+    };
   }, [slug]);
 
   const toggleBookmark = () => {
@@ -48,14 +66,45 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
     }
   };
 
-  const toggleLike = () => {
+  // 点赞：先拿 Turnstile 隐形验证 token，再调后端 /api/like
+  // 后端按 IP 24 小时去重，所以点赞是单向的：点过就不能再点，也没有取消点赞接口
+  // 已经点过的访客再点，只提示一下，不重复发请求
+  const toggleLike = async () => {
+    if (likeBusy) return;
+    if (liked) {
+      setLikeError('24 小时内已经点过赞了');
+      window.setTimeout(() => setLikeError(''), 3000);
+      return;
+    }
+    setLikeBusy(true);
+    setLikeError('');
     try {
-      const list = JSON.parse(localStorage.getItem('hearth-likes') || '[]') as string[];
-      const next = liked ? list.filter((s) => s !== slug) : [...list, slug];
-      localStorage.setItem('hearth-likes', JSON.stringify(next));
-      setLiked(!liked);
-    } catch {
-      setLiked(!liked);
+      // 隐形验证：正常访客不弹框，拿不到 token 就当这次点赞失败
+      const turnstileToken = await getTurnstileToken('like');
+      const res = await fetch('/api/like', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ post_id: slug, turnstile_token: turnstileToken }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || '点赞失败，请重试');
+      }
+      if (typeof data.count === 'number') setLikeCount(data.count);
+      setLiked(true);
+      try {
+        const list = JSON.parse(localStorage.getItem('hearth-likes') || '[]') as string[];
+        if (!list.includes(slug)) {
+          localStorage.setItem('hearth-likes', JSON.stringify([...list, slug]));
+        }
+      } catch {
+        // 本地记录写失败不影响已成功的点赞
+      }
+    } catch (err) {
+      setLikeError(err instanceof Error ? err.message : '点赞失败，请重试');
+      window.setTimeout(() => setLikeError(''), 3000);
+    } finally {
+      setLikeBusy(false);
     }
   };
 
@@ -88,15 +137,24 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
           type="button"
           onClick={toggleLike}
           aria-pressed={liked}
-          className={`hibit-btn inline-flex items-center gap-2 px-4 py-2 min-h-[2.75rem] text-xs sm:text-sm font-medium cursor-pointer ${
+          disabled={likeBusy}
+          className={`hibit-btn inline-flex items-center gap-2 px-4 py-2 min-h-[2.75rem] text-xs sm:text-sm font-medium cursor-pointer disabled:opacity-60 ${
             liked
               ? 'border-[#B44A1F] bg-[#B44A1F]/10 text-[#B44A1F] dark:border-[#E37E4E] dark:text-[#E37E4E]'
               : 'bg-[#FBF6EA] dark:bg-[#161920] text-[#2A2018] dark:text-[#E8E6E1] hover:border-[#B44A1F] dark:hover:border-[#E37E4E]'
           }`}
         >
           <PixelCampfireIcon className={`w-4 h-4 shrink-0 ${liked ? '' : 'opacity-75'}`} />
-          <span>{liked ? '已喜欢' : '喜欢这篇'}</span>
+          <span>
+            {likeBusy ? '验证中…' : liked ? '已喜欢' : '喜欢这篇'}
+            {likeCount !== null ? ` · ${likeCount}` : ''}
+          </span>
         </button>
+        {likeError ? (
+          <span role="status" className="text-xs text-[#B44A1F] dark:text-[#E37E4E]">
+            {likeError}
+          </span>
+        ) : null}
 
         <button
           type="button"
