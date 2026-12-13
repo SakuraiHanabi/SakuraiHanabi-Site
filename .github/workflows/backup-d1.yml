@@ -1,0 +1,62 @@
+# 每天自动备份 D1 数据库（点赞、评论、访问量三张表）
+#
+# 怎么工作：每天凌晨 1 点（北京时间，UTC 17:00）自动跑一次，用 Cloudflare
+# 的 wrangler 把 D1 数据库 sakuraihanabi-site-db 整个导出成 SQL 文件，
+# 存为 GitHub Actions 的构建产物（artifact），保留 90 天。也可以在 Actions
+# 页面点“Run workflow”手动跑一次。
+#
+# 安全说明：备份文件只存在 Actions 产物里，不会提交进仓库、不会公开；
+# 访客的昵称、评论内容、IP 哈希不会出现在仓库文件或公开页面里。
+# 产物保留 90 天，到期自动清理；想长期留就手动下载一份存好。
+#
+# 开通前必须做的两步（缺一不可，否则任务会跳过并提示未配置）：
+#   1. Cloudflare 控制台 → 我的资料 → API 令牌 → 创建令牌，
+#      选“编辑 Cloudflare Workers”模板也可以，关键是要有 D1:读取 权限；
+#      也可以用“创建自定义令牌”，权限只勾 D1:读取 + 帐户:读取，
+#      帐户资源选 Wumingasu 的那个帐户。令牌只用来读数据库做备份，
+#      不要给写入、删除权限。
+#   2. GitHub 仓库 → Settings → Secrets and variables → Actions → New secret，
+#      加两个：CLOUDFLARE_API_TOKEN（上一步的令牌）、
+#      CLOUDFLARE_ACCOUNT_ID（Cloudflare 控制台右侧能看到的帐户 ID）。
+#      令牌只存在 GitHub Secrets 里，绝不要写进这个文件或仓库。
+#
+# 恢复方法：下载某天的备份 SQL 文件后执行
+#   npx wrangler d1 execute sakuraihanabi-site-db --remote --file=备份文件.sql
+# 注意：恢复会往现有表里再插一遍数据，整库覆盖式恢复前请先在控制台确认，
+# 不要在已有数据的库上直接执行两次同一份备份。
+name: 备份 D1 数据库（每天）
+
+on:
+  schedule:
+    # 每天 UTC 17:00 跑一次 = 北京时间次日凌晨 1:00
+    - cron: "0 17 * * *"
+  workflow_dispatch: # 允许在 Actions 页面手动点一次
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 导出 D1 数据库并存为构建产物
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # 没配密钥时直接跳过（不报错），避免每天收到失败提醒
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "未配置 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID，跳过备份。请按本文件开头的说明配好密钥再跑。"
+            exit 0
+          fi
+          npx --yes wrangler d1 export sakuraihanabi-site-db --remote --output "d1-backup-$(date -u +%F).sql"
+          ls -l d1-backup-*.sql
+
+      - name: 上传备份文件（保留 90 天）
+        # 上一步跳过时没有备份文件，这一步就跟着跳过
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d1-backup-${{ github.run_id }}
+          path: d1-backup-*.sql
+          retention-days: 90
