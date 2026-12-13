@@ -1,8 +1,9 @@
 // 点赞接口：POST /api/like
 // 规则：同一 IP 同一文章 24 小时内只能点一次；重复点赞返回当前赞数，不增加
+// 人机验证：提交前先过 Turnstile 校验，验不过不计数（与评论接口一致）
 // 只存 IP 的 SHA-256 哈希，不存明文 IP
 // 缓存：点赞成功后刷新该文章的赞数缓存；重复点赞直接读缓存里的赞数
-import { json, dbMissing, validPostId, clientIp, ipHash, getCount, setCachedCount, invalidateCachedCount } from "./_lib.js";
+import { json, dbMissing, validPostId, clientIp, ipHash, getCount, setCachedCount, invalidateCachedCount, verifyTurnstile } from "./_lib.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -18,6 +19,12 @@ export async function onRequestPost(context) {
   const postId = body.post_id;
   if (!validPostId(postId)) {
     return json({ ok: false, error: "文章 id 不合法" }, 400);
+  }
+
+  // Turnstile 人机验证（与评论接口一致：没配 secret 时跳过，见 _lib.js）
+  const check = await verifyTurnstile(env, body.turnstile_token);
+  if (check.skipped !== true && !check.ok) {
+    return json({ ok: false, error: check.error || "人机验证失败，请重试" }, 403);
   }
 
   const hash = await ipHash(clientIp(request));
