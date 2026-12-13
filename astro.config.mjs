@@ -27,11 +27,12 @@ export default defineConfig({
   site: process.env.APP_URL || 'https://sakuraihanabi.dpdns.org',
   // 尾斜杠统一：站内页面地址一律带尾斜杠，避免无斜杠地址被服务器 308 跳转多跑一趟
   trailingSlash: 'always',
-  // 悬停预加载：只预加载带 data-astro-prefetch 的链接，鼠标悬停 80ms 后才取；
-  // 省流量模式 / 慢网下 Astro 会自动跳过悬停预加载，改在点按时才取
+  // 自动预加载：全站链接都预取，进入视口就取（文章只有 5 篇，无压力）；
+  // 顶部导航仍保留 data-astro-prefetch，点按前大概率已取好，切页更快。
+  // 视口策略比悬停更早触发，慢网下 Astro 会自动节流，不会硬抢带宽。
   prefetch: {
-    prefetchAll: false,
-    defaultStrategy: 'hover',
+    prefetchAll: true,
+    defaultStrategy: 'viewport',
   },
   server: {
     port: 3000,

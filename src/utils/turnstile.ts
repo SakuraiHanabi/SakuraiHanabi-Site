@@ -24,6 +24,9 @@ declare global {
 
 let scriptPromise: Promise<void> | null = null;
 let widgetId: string | null = null;
+// 小组件容器：启用局部导航后 body 会在切页时整体替换，容器会被销毁；
+// 下次拿 token 前要检查容器还在不在文档里，不在就重新渲染一个。
+let widgetContainer: HTMLElement | null = null;
 // 等待 Turnstile 回调返回 token 的 resolve 队列
 let pendingResolve: ((token: string) => void) | null = null;
 let pendingReject: ((err: Error) => void) | null = null;
@@ -49,8 +52,18 @@ function loadTurnstileScript(): Promise<void> {
 }
 
 // 在页面里渲染一个隐形小组件（只渲染一次，藏在 body 末尾，不显示）
+// 切页后旧容器已不在文档里时，先把旧小组件注销再重新渲染。
 async function ensureWidget(): Promise<string> {
-  if (widgetId && window.turnstile) return widgetId;
+  if (widgetId && window.turnstile && widgetContainer?.isConnected) return widgetId;
+  if (widgetId && window.turnstile) {
+    try {
+      window.turnstile.remove(widgetId);
+    } catch {
+      // 旧小组件已随页面销毁，注销失败不用管，直接重新渲染
+    }
+    widgetId = null;
+    widgetContainer = null;
+  }
   await loadTurnstileScript();
   const turnstile = window.turnstile;
   if (!turnstile) throw new Error('Turnstile 未加载');
@@ -58,6 +71,7 @@ async function ensureWidget(): Promise<string> {
   container.setAttribute('aria-hidden', 'true');
   container.style.display = 'none';
   document.body.appendChild(container);
+  widgetContainer = container;
   widgetId = turnstile.render(container, {
     sitekey: TURNSTILE_SITE_KEY,
     size: 'invisible',

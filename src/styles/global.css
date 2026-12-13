@@ -6,7 +6,8 @@
   src: url('/fonts/fusion-pixel-12px-proportional-zh_hans.ttf.woff2') format('woff2');
   font-weight: 400 700;
   font-style: normal;
-  font-display: swap;
+  /* block：首次清缓存慢网时标题短暂隐形等字体，换来第二次访问/预加载命中时直接渲染像素字体、不闪烁 */
+  font-display: block;
 }
 
 @layer base {
