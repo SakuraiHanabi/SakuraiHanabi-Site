@@ -63,6 +63,19 @@ export default function GraphCanvas({
 
   const dragRef = useRef<DragState>({ ...EMPTY_DRAG_STATE });
 
+  // 多指触摸追踪：双指缩放要同时记住两根手指的位置，单指状态机管不过来
+  const activePointersRef = useRef(new Map<number, { x: number; y: number }>());
+  // 双指缩放起始状态：以落下第二根手指那一刻为准，之后只跟距离比走
+  const pinchRef = useRef({
+    startDist: 0,
+    startScale: 1,
+    startMidX: 0,
+    startMidY: 0,
+    startCamX: 0,
+    startCamY: 0,
+    smoothScale: 1,
+  });
+
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const [hoveredHubId, setHoveredHubId] = useState<string | null>(null);
   const [zoomPercent, setZoomPercent] = useState<number>(100);
@@ -433,6 +446,42 @@ export default function GraphCanvas({
     if (!canvas) return;
     canvas.setPointerCapture(e.pointerId);
 
+    // 先记下这根手指
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // 第二根手指落下：进入双指缩放，不再走单指拖拽
+    if (activePointersRef.current.size >= 2) {
+      const drag = dragRef.current;
+      // 之前要是在拖星球，先把星球松开，别让它被钉在原地
+      if (drag.type === 'node' && drag.nodeSlug) {
+        const target = simNodesRef.current.find((n) => n.slug === drag.nodeSlug);
+        if (target) {
+          target.fx = null;
+          target.fy = null;
+        }
+      }
+      if (drag.type !== 'pinch') {
+        const pts = [...activePointersRef.current.values()];
+        const rect = canvas.getBoundingClientRect();
+        const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+        const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const cam = cameraRef.current;
+        pinchRef.current = {
+          startDist: Math.max(1, dist),
+          startScale: cam.scale,
+          startMidX: midX,
+          startMidY: midY,
+          startCamX: cam.x,
+          startCamY: cam.y,
+          smoothScale: cam.scale,
+        };
+        dragRef.current = { ...EMPTY_DRAG_STATE, type: 'pinch' };
+      }
+      scheduleDrawRef.current();
+      return;
+    }
+
     const { wx, wy } = screenToWorld(e.clientX, e.clientY);
     const hit = findHit(simNodesRef.current, hubNodesRef.current, wx, wy, cameraRef.current.scale);
 
@@ -479,7 +528,46 @@ export default function GraphCanvas({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    // 记下这根手指的最新位置（双指缩放要同时看两根手指）
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
     const drag = dragRef.current;
+
+    // 双指缩放：只跟两根手指的距离比走，不跟单指那套 lastClient 算
+    if (drag.type === 'pinch') {
+      const pts = [...activePointersRef.current.values()];
+      const canvas = canvasRef.current;
+      if (!canvas || pts.length < 2) return;
+      const rect = canvas.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const pinch = pinchRef.current;
+      if (pinch.startDist <= 0) return;
+      // 目标缩放按双指距离比算，再做一次平滑，滤掉触摸采样的抖动
+      const targetScale = Math.min(
+        MAX_SCALE,
+        Math.max(MIN_SCALE, pinch.startScale * (dist / pinch.startDist))
+      );
+      pinch.smoothScale += (targetScale - pinch.smoothScale) * 0.5;
+      if (Math.abs(targetScale - pinch.smoothScale) < 0.001) {
+        pinch.smoothScale = targetScale;
+      }
+      const nextScale = pinch.smoothScale;
+      // 缩放中心跟住双指中点：中点压住的世界坐标点不动
+      const wx = (pinch.startMidX - rect.width / 2 - pinch.startCamX) / pinch.startScale;
+      const wy = (pinch.startMidY - rect.height / 2 - pinch.startCamY) / pinch.startScale;
+      const cam = cameraRef.current;
+      cam.scale = nextScale;
+      cam.x = midX - rect.width / 2 - wx * nextScale;
+      cam.y = midY - rect.height / 2 - wy * nextScale;
+      setZoomPercent(Math.round(nextScale * 100));
+      scheduleDrawRef.current();
+      return;
+    }
+
     if (drag.type === 'node' && drag.nodeSlug) {
       const dx = e.clientX - drag.lastClientX;
       const dy = e.clientY - drag.lastClientY;
@@ -543,7 +631,55 @@ export default function GraphCanvas({
       canvas.releasePointerCapture(e.pointerId);
     }
 
+    // 先把抬起的手指从追踪里去掉
+    activePointersRef.current.delete(e.pointerId);
+    const remaining = [...activePointersRef.current.values()];
     const drag = dragRef.current;
+
+    // 双指缩放结束：一根手指抬起后，剩下那根手指转为单指平移，
+    // 起点就是它现在的位置，不跳变；movedDistance 置大，避免抬手被当成点击
+    if (drag.type === 'pinch') {
+      if (remaining.length >= 2) {
+        // 三根手指时抬起一根：剩下两根继续缩放，以当前状态重新起算
+        const rect = canvas?.getBoundingClientRect();
+        const cam = cameraRef.current;
+        if (rect) {
+          pinchRef.current = {
+            startDist: Math.max(
+              1,
+              Math.hypot(remaining[0].x - remaining[1].x, remaining[0].y - remaining[1].y)
+            ),
+            startScale: cam.scale,
+            startMidX: (remaining[0].x + remaining[1].x) / 2 - rect.left,
+            startMidY: (remaining[0].y + remaining[1].y) / 2 - rect.top,
+            startCamX: cam.x,
+            startCamY: cam.y,
+            smoothScale: cam.scale,
+          };
+        }
+      } else if (remaining.length === 1) {
+        dragRef.current = {
+          ...EMPTY_DRAG_STATE,
+          type: 'pan',
+          startClientX: remaining[0].x,
+          startClientY: remaining[0].y,
+          lastClientX: remaining[0].x,
+          lastClientY: remaining[0].y,
+          startCamX: cameraRef.current.x,
+          startCamY: cameraRef.current.y,
+          movedDistance: 999,
+        };
+      } else {
+        dragRef.current = { ...EMPTY_DRAG_STATE };
+      }
+      lastTimestampRef.current = null;
+      scheduleDrawRef.current();
+      return;
+    }
+
+    // 还有手指按着时不结算点击，等最后一根手指抬起
+    if (activePointersRef.current.size > 0) return;
+
     if (drag.type === 'node' && drag.nodeSlug) {
       const target = simNodesRef.current.find((n) => n.slug === drag.nodeSlug);
       if (target) {
@@ -629,6 +765,7 @@ export default function GraphCanvas({
         onPointerLeave={() => {
           if (
             dragRef.current.type === null &&
+            activePointersRef.current.size === 0 &&
             (hoveredSlugRef.current !== null || hoveredHubIdRef.current !== null)
           ) {
             hoveredSlugRef.current = null;
@@ -648,6 +785,11 @@ export default function GraphCanvas({
       {/* 左下角操作提示（仅桌面端） */}
       <div className="hidden sm:block pointer-events-none absolute left-3.5 bottom-3 text-[11px] text-[#8E939E] bg-[#14171D]/85 px-1.5 py-0.5 rounded-[2px]">
         行星沿轨道公转 · 点击星球展示关联连线 · 缩放到最小时隐藏标题
+      </div>
+
+      {/* 左下角操作提示（仅手机端） */}
+      <div className="sm:hidden pointer-events-none absolute left-3.5 bottom-3 text-[11px] text-[#8E939E] bg-[#14171D]/85 px-1.5 py-0.5 rounded-[2px]">
+        双指缩放 · 单指拖动 · 点星球看关联
       </div>
 
       {/* 右下角图谱轨道与缩放控制 */}
