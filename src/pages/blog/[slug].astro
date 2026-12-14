@@ -287,7 +287,8 @@ const coverImage = post.data.coverImage
         openedAt = Date.now();
         document.body.style.overflow = 'hidden';
         var closeBtn = box.querySelector('.img-lightbox-close');
-        if (closeBtn) closeBtn.focus();
+        // 聚焦时不要滚动页面：样式还没就绪时聚焦会把页面拉到底部
+        if (closeBtn) closeBtn.focus({ preventScroll: true });
       }
 
       function closeLightbox() {
