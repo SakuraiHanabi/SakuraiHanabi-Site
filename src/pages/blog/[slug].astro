@@ -269,8 +269,8 @@ const coverImage = post.data.coverImage
         lightbox.setAttribute('aria-label', '图片放大查看');
         lightbox.hidden = true;
         lightbox.innerHTML =
-          '<img alt="" />' +
-          '<button type="button" class="img-lightbox-close" aria-label="关闭">✕</button>' +
+          '<div class="img-lightbox-frame"><img alt="" />' +
+          '<button type="button" class="img-lightbox-close" aria-label="关闭">✕</button></div>' +
           '<div class="img-lightbox-hint">点一下任意处关闭 · 按 Esc 关闭</div>';
         document.body.appendChild(lightbox);
         lightboxImg = lightbox.querySelector('img');
