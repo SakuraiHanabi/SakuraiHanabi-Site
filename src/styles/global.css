@@ -855,3 +855,96 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
     animation: none;
   }
 }
+
+/* 图片点击放大：文章页的封面图和正文图片可以点开看大图。
+   可放大的图片鼠标悬停时显示放大镜手势 */
+.hibit-frame img,
+.hearth-prose img {
+  cursor: zoom-in;
+}
+
+/* 放大浮层：全屏半透明暖色暗底，图片居中，配像素风硬边框和硬阴影；
+   浮层层级高于导航栏和火箭按钮，盖住整个页面 */
+.img-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(22, 18, 12, 0.94);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  cursor: zoom-out;
+  animation: img-lightbox-in 150ms ease;
+}
+
+/* hidden 属性会被上面 display:flex 的规则盖掉，浮层关了还显示；
+   单独写一条优先级更高的规则，关掉时彻底隐藏 */
+.img-lightbox[hidden] {
+  display: none;
+}
+
+.img-lightbox img {
+  max-width: min(92vw, 1100px);
+  max-height: 88vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border: 1.5px solid rgba(242, 240, 235, 0.35);
+  border-radius: 2px;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.5);
+  cursor: zoom-out;
+}
+
+.img-lightbox-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 1rem;
+  text-align: center;
+  font-size: 0.75rem;
+  color: rgba(242, 240, 235, 0.65);
+  pointer-events: none;
+}
+
+.img-lightbox-close {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: #f2f0eb;
+  background: rgba(42, 32, 24, 0.8);
+  border: 1.5px solid rgba(242, 240, 235, 0.4);
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.img-lightbox-close:hover {
+  border-color: #e37e4e;
+  color: #e37e4e;
+}
+
+@keyframes img-lightbox-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 减弱动态效果的用户：浮层直接出现，不做淡入 */
+@media (prefers-reduced-motion: reduce) {
+  .img-lightbox {
+    animation: none;
+  }
+}
