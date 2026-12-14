@@ -886,6 +886,14 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
   display: none;
 }
 
+/* 大图外框：把图片和关闭按钮包在一起，按钮按这个框定位，
+   图片多大、框就多大，按钮跟着图片走，不压图片 */
+.img-lightbox-frame {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
 .img-lightbox img {
   max-width: min(92vw, 1100px);
   max-height: 88vh;
@@ -909,10 +917,12 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
   pointer-events: none;
 }
 
+/* 关闭按钮：贴在图片右上角外面，右边缘和图片右边缘对齐，
+   悬在图片上方 0.5rem，不压住图片；不再固定在屏幕右上角 */
 .img-lightbox-close {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  right: 0;
   width: 2.75rem;
   height: 2.75rem;
   display: flex;
