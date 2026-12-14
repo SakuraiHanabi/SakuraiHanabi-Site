@@ -26,7 +26,8 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 export default function ShipLogBoard({ posts }: ShipLogBoardProps) {
   const { nodes, edges } = useMemo(() => buildShipLogGraph(posts), [posts]);
-  const [selectedSlug, setSelectedSlug] = useState<string>(() => nodes[0]?.slug ?? '');
+    // 默认不选中任何节点：未点击时图谱只展示行星轨道，不画关联连线
+    const [selectedSlug, setSelectedSlug] = useState<string>('');
   const [catFilter, setCatFilter] = useState<string>('全部');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<ViewMode>('graph');
