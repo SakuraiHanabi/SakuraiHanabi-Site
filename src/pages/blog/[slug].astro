@@ -252,6 +252,7 @@ const coverImage = post.data.coverImage
       var lightbox = null;
       var lightboxImg = null;
       var lastFocus = null;
+      var openedAt = 0;
 
       function getLightbox() {
         // 切页时 Astro 会换掉整个 body，之前创建的浮层会被一起移除；
@@ -283,6 +284,7 @@ const coverImage = post.data.coverImage
         lightboxImg.alt = img.alt || '';
         lastFocus = document.activeElement;
         box.hidden = false;
+        openedAt = Date.now();
         document.body.style.overflow = 'hidden';
         var closeBtn = box.querySelector('.img-lightbox-close');
         if (closeBtn) closeBtn.focus();
@@ -300,8 +302,10 @@ const coverImage = post.data.coverImage
       if (!document.documentElement.dataset.lightboxBound) {
         document.documentElement.dataset.lightboxBound = 'true';
         document.addEventListener('click', function (e) {
-          // 浮层已经开着时，点浮层里任何地方（图片、空白处、叉）都关掉
+          // 浮层已经开着时，点浮层里任何地方（图片、空白处、叉）都关掉；
+          // 但刚打开 400 毫秒内的点击不算（双击的第二下），否则双击会闪开闪关
           if (lightbox && !lightbox.hidden) {
+            if (Date.now() - openedAt < 400) return;
             closeLightbox();
             return;
           }
