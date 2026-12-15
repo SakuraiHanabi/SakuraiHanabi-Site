@@ -7,7 +7,6 @@ interface ArticleReaderToolsProps {
 }
 
 export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
-  const [progress, setProgress] = useState(0);
   const [bookmarked, setBookmarked] = useState(false);
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState<number | null>(null);
@@ -55,21 +54,8 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
         // 赞数读不到不影响阅读，只是不显示数字
       });
 
-    const onScroll = () => {
-      const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (docHeight <= 0) {
-        setProgress(100);
-        return;
-      }
-      setProgress(Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100))));
-    };
-
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       cancelled = true;
-      window.removeEventListener('scroll', onScroll);
     };
   }, [slug]);
 
@@ -141,19 +127,11 @@ export default function ArticleReaderTools({ slug }: ArticleReaderToolsProps) {
     }
   };
 
+  // 顶部阅读进度条不在这个组件里了：它从打开页面那一刻就要动，
+  // 不能等滑到底下才加载，所以改成 [slug].astro 里的普通写法；
+  // 这里只剩文章底下的点赞 / 收藏 / 复制链接那组按钮。
   return (
     <>
-      {/* Top hairline reading progress indicator */}
-      <div
-        aria-hidden="true"
-        className="fixed top-0 left-0 right-0 h-0.5 z-50 pointer-events-none bg-transparent"
-      >
-        <div
-          className="h-full bg-[#B44A1F] dark:bg-[#E37E4E] transition-transform duration-100 origin-left"
-          style={{ transform: `scaleX(${progress / 100})` }}
-        />
-      </div>
-
       {/* Reader Action Bar */}
       <div className="flex flex-wrap items-center gap-3 pt-6 border-t border-[#2A2018]/8 dark:border-white/8">
         <button
