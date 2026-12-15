@@ -195,6 +195,23 @@ function isActive(href: string, path: string): boolean {
         }
       })();
     </script>
+    <script is:inline>
+      // 大图提前绑定：点封面的绑定放在最前面，图片一出来就能点，不用等整页读完；
+      // 整页读完之前点的图，先记下来，等文章页的主脚本就绪再打开。
+      // 只在文章页有作用（封面 .hibit-frame、正文 .hearth-prose 里的图），其他页没有这种图，不做任何事。
+      // 用 undefined 守一下：ClientRouter 切页时 head 脚本可能重跑，别把已就绪的状态重置掉、也别重复绑监听。
+      if (window.__lbReady === undefined) {
+        window.__lbPending = null;
+        window.__lbReady = false;
+        document.addEventListener('click', function (e) {
+          if (window.__lbReady) return;
+          var t = e.target;
+          if (!t || !t.closest) return;
+          var im = t.closest('.hibit-frame img, .hearth-prose img');
+          if (im) window.__lbPending = im;
+        }, true);
+      }
+    </script>
   </head>
   <body class="min-h-screen flex flex-col bg-[#F5EFE2] text-[#2A2018] dark:bg-[#101216] dark:text-[#E8E6E1] selection:bg-[#B44A1F]/15 selection:text-[#B44A1F]">
     <!-- 贴顶毛玻璃导航：sticky 贴顶常驻，半透明底 + 背景模糊，滚动后底下内容经过时模糊；
