@@ -535,7 +535,8 @@ function isActive(href: string, path: string): boolean {
                 audio.src = blobUrl;
                 loading = false;
                 renderCampfire();
-                if (wanted) playAudio();
+                // 页面藏起来时（切到别的标签页）不自动开始播，等切回来再由 visibilitychange 恢复
+                if (wanted && !document.hidden) playAudio();
               })
               .catch(function () {
                 // fetch 失败时最后用直链兜底，直链在原生媒体能直达资源的地方可以播。
@@ -544,7 +545,7 @@ function isActive(href: string, path: string): boolean {
                 renderCampfire();
                 if (!wanted) return;
                 audio.src = '/audio/campfire.mp3';
-                playAudio();
+                if (!document.hidden) playAudio();
               });
           }
           audio.addEventListener('play', function () {
@@ -577,6 +578,36 @@ function isActive(href: string, path: string): boolean {
               renderCampfire();
               if (blobUrl || audio.src) playAudio();
               else loadThenPlay();
+            }
+          });
+          // 切到别的网页时停、切回来继续：浏览器有个“页面可见”信号，
+          // 切到别的标签页、最小化窗口、切到别的 App 时页面就“藏起来了”，这时把音乐暂停；
+          // 切回来页面又“可见了”，如果之前在播就继续播。
+          // 只恢复之前在播的（wanted 为真）：访客自己按停的，回来也不恢复。
+          // 手机上恢复播放有时会被浏览器拦住，那时按钮回到没播的状态，访客再点一次就行，
+          // 不标成“音效不可用”，因为音频本身没坏。
+          function resumeIfWanted() {
+            if (!wanted) return;
+            if (!audio.paused) return;
+            if (!audio.src && !blobUrl) {
+              loadThenPlay();
+              return;
+            }
+            var attempt = audio.play();
+            if (attempt && attempt.catch) {
+              attempt.catch(function (err) {
+                if (err && err.name === 'AbortError') return;
+                playing = false;
+                loading = false;
+                renderCampfire();
+              });
+            }
+          }
+          document.addEventListener('visibilitychange', function () {
+            if (document.hidden) {
+              if (!audio.paused) audio.pause();
+            } else {
+              resumeIfWanted();
             }
           });
         }
