@@ -1,9 +1,9 @@
 ---
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
-import ThemeToggle from '../components/ThemeToggle';
-import CampfireAudioToggle from '../components/CampfireAudioToggle';
-import RocketBackToTop from '../components/RocketBackToTop';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import CampfireAudioToggle from '../components/CampfireAudioToggle.astro';
+import RocketBackToTop from '../components/RocketBackToTop.astro';
 import { PixelStarOrbitIcon } from '../components/HiBitSprites';
 import { optimizedSrc } from '../utils/optimizedImages';
 
@@ -323,14 +323,14 @@ function isActive(href: string, path: string): boolean {
           </nav>
           <span aria-hidden="true" class="hidden sm:inline text-[#2A2018]/15 dark:text-white/15">·</span>
           <div class="flex items-center gap-4">
-            <CampfireAudioToggle client:load />
-            <ThemeToggle client:load />
+            <CampfireAudioToggle />
+            <ThemeToggle />
           </div>
         </div>
       </div>
       <!-- 火箭回到顶部：固定在右下角悬浮（样式见 global.css 的 .rocket-top-btn），
            放在持久化页脚里，局部导航切页时不重挂；篝火按钮在页脚里是行内按钮，不会重叠 -->
-      <RocketBackToTop client:load />
+      <RocketBackToTop />
     </footer>
 
     <script is:inline>
@@ -351,6 +351,22 @@ function isActive(href: string, path: string): boolean {
           } catch (e) {
             document.documentElement.classList.add('dark');
           }
+          // 切页纠正完主题，顺手把页脚主题按钮的图标和文字也同步上
+          syncThemeButton();
+        }
+        // 主题按钮同步：按 <html> 上有没有 dark class，决定显示太阳还是月亮、
+        // 文字是“浅色模式”还是“夜间模式”；按钮不存在时直接返回
+        function syncThemeButton() {
+          var btn = document.getElementById('theme-toggle');
+          if (!btn) return;
+          var isDark = document.documentElement.classList.contains('dark');
+          var sun = btn.querySelector('.theme-icon-sun');
+          var moon = btn.querySelector('.theme-icon-moon');
+          var label = btn.querySelector('.theme-label');
+          if (sun) sun.classList.toggle('hidden', !isDark);
+          if (moon) moon.classList.toggle('hidden', isDark);
+          if (label) label.textContent = isDark ? '浅色模式' : '夜间模式';
+          btn.setAttribute('aria-label', isDark ? '切换到浅色模式' : '切换到夜间模式');
         }
         // 移动端菜单绑定：启用 ClientRouter 后页眉会在每次切页时重建，
         // 用 astro:page-load 在每次切页后重新绑定；data 标记防同一按钮重复监听，
@@ -405,8 +421,242 @@ function isActive(href: string, path: string): boolean {
           // 切页完成后按保存的偏好重新纠正主题，防止被模板写死的 class="dark" 贴回深色
           document.addEventListener('astro:after-swap', applySavedTheme);
         }
+        // 主题切换按钮：只绑一次（页脚持久化，切页时脚本会重跑，data 标记防重复）。
+        // 点一下：先装好 1500ms 颜色过渡，再切换配色、保存偏好、同步按钮；
+        // 减弱动效偏好时不做动画。
+        function bindThemeToggle() {
+          if (document.documentElement.dataset.themeToggleBound) return;
+          document.documentElement.dataset.themeToggleBound = 'true';
+          var btn = document.getElementById('theme-toggle');
+          if (!btn) return;
+          syncThemeButton();
+          btn.addEventListener('click', function () {
+            var root = document.documentElement;
+            var isDark = root.classList.contains('dark');
+            var next = isDark ? 'light' : 'dark';
+            var reduceMotion =
+              window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!reduceMotion) {
+              root.classList.add('theme-anim');
+              void root.offsetWidth;
+              window.setTimeout(function () {
+                root.classList.remove('theme-anim');
+              }, 1560);
+            }
+            if (next === 'dark') root.classList.add('dark');
+            else root.classList.remove('dark');
+            try {
+              localStorage.setItem('hearth-theme', next);
+            } catch (e) {
+              // 忽略存储失败
+            }
+            syncThemeButton();
+          });
+        }
+        // 篝火音乐按钮：只绑一次。Audio 对象建在第一次跑的闭包里，
+        // 切页时脚本重跑会被 data 标记拦住，不会重建 Audio——
+        // 不然旧的还在放、新的管不着，音乐就关不掉了。
+        // 逻辑和原来 React 版一致：fetch 取字节 → Blob 地址播放，失败用直链兜底；
+        // 13MB 文件在访客点按钮前不下载，Blob 会缓存，后面切换立刻响。
+        // 下面两组 class 是按钮两种状态的完整样式（脚本里切换用，Tailwind 靠这些字面量生成样式）。
+        var CAMPFIRE_ACTIVE =
+          'border-[#B44A1F] text-[#B44A1F] bg-[#B44A1F]/6 dark:border-[#E37E4E] dark:text-[#E37E4E] dark:bg-[#E37E4E]/10';
+        var CAMPFIRE_IDLE =
+          'border-[#2A2018]/15 dark:border-white/15 text-[#5C4E3E] dark:text-[#A3A8B3] hover:text-[#2A2018] dark:hover:text-[#F2F0EB]';
+        function bindCampfireAudio() {
+          if (document.documentElement.dataset.campfireBound) return;
+          document.documentElement.dataset.campfireBound = 'true';
+          var btn = document.getElementById('campfire-audio-toggle');
+          if (!btn) return;
+          var label = btn.querySelector('.campfire-label');
+          var icon = btn.querySelector('.campfire-icon');
+          var audio = new Audio();
+          audio.loop = true;
+          audio.preload = 'auto';
+          var blobUrl = null;
+          var fetching = false;
+          var wanted = false;
+          var playing = false;
+          var loading = false;
+          var unavailable = false;
+          function renderCampfire() {
+            if (label) {
+              label.textContent = playing
+                ? '弦音轻响中'
+                : loading
+                  ? '弦音加载中…'
+                  : unavailable
+                    ? '音效不可用'
+                    : '篝火弦音';
+            }
+            btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+            btn.setAttribute('aria-label', playing ? '关闭篝火弦音' : '开启篝火弦音');
+            var active = playing || loading;
+            CAMPFIRE_ACTIVE.split(' ').forEach(function (c) {
+              btn.classList.toggle(c, active);
+            });
+            CAMPFIRE_IDLE.split(' ').forEach(function (c) {
+              btn.classList.toggle(c, !active);
+            });
+            if (icon) {
+              icon.classList.toggle('opacity-75', !playing);
+              icon.classList.toggle('grayscale', !playing);
+            }
+          }
+          function playAudio() {
+            var attempt = audio.play();
+            if (attempt && attempt.catch) {
+              attempt.catch(function (err) {
+                // pause() 打断等待中的 play() 会以 AbortError 拒绝，
+                // 那是访客自己关掉，不是播放失败。
+                if (err && err.name === 'AbortError') return;
+                unavailable = true;
+                playing = false;
+                loading = false;
+                renderCampfire();
+              });
+            }
+          }
+          function loadThenPlay() {
+            loading = true;
+            renderCampfire();
+            if (fetching) return;
+            fetching = true;
+            fetch('/audio/campfire.mp3')
+              .then(function (r) {
+                if (!r.ok) throw new Error('audio ' + r.status);
+                return r.blob();
+              })
+              .then(function (blob) {
+                fetching = false;
+                blobUrl = URL.createObjectURL(
+                  blob.type ? blob : new Blob([blob], { type: 'audio/mpeg' }),
+                );
+                audio.src = blobUrl;
+                loading = false;
+                renderCampfire();
+                if (wanted) playAudio();
+              })
+              .catch(function () {
+                // fetch 失败时最后用直链兜底，直链在原生媒体能直达资源的地方可以播。
+                fetching = false;
+                loading = false;
+                renderCampfire();
+                if (!wanted) return;
+                audio.src = '/audio/campfire.mp3';
+                playAudio();
+              });
+          }
+          audio.addEventListener('play', function () {
+            playing = true;
+            loading = false;
+            renderCampfire();
+          });
+          audio.addEventListener('pause', function () {
+            playing = false;
+            renderCampfire();
+          });
+          audio.addEventListener('error', function () {
+            if (wanted && audio.src) {
+              unavailable = true;
+              playing = false;
+              loading = false;
+              renderCampfire();
+            }
+          });
+          btn.addEventListener('click', function () {
+            if (playing || loading || !audio.paused) {
+              wanted = false;
+              audio.pause();
+              playing = false;
+              loading = false;
+              renderCampfire();
+            } else {
+              unavailable = false;
+              wanted = true;
+              renderCampfire();
+              if (blobUrl || audio.src) playAudio();
+              else loadThenPlay();
+            }
+          });
+        }
+        // 火箭回到顶部：只绑一次。滚动监听、页脚顶起、窜升动画都在第一次跑的闭包里，
+        // 切页时脚本重跑会被 data 标记拦住，不会重复绑监听。
+        function bindRocket() {
+          if (document.documentElement.dataset.rocketBound) return;
+          document.documentElement.dataset.rocketBound = 'true';
+          var btn = document.getElementById('rocket-top-btn');
+          if (!btn) return;
+          var footerLift = 0;
+          var launchTimer = null;
+          function checkVisible() {
+            var visible = window.scrollY > window.innerHeight;
+            btn.classList.toggle('rocket-top-show', visible);
+            btn.tabIndex = visible ? 0 : -1;
+          }
+          // 按页脚露出的高度算火箭要往上顶多少：页脚顶边到视口底边的距离 + 16px 间隙，
+          // 页脚露多少火箭就往上顶多少，跟着走不跳变；页脚没露出来就回到底部 20px。
+          // 只在手机端顶上去，电脑端保持原来的位置不动。
+          function updateFooterLift() {
+            var footer = btn.closest('footer');
+            if (!footer) return;
+            if (!window.matchMedia('(max-width: 639px)').matches) {
+              if (footerLift !== 0) {
+                footerLift = 0;
+                btn.style.bottom = '';
+              }
+              return;
+            }
+            var rect = footer.getBoundingClientRect();
+            var overlap = window.innerHeight - rect.top;
+            var lift = overlap > 0 ? overlap + 16 : 0;
+            if (lift !== footerLift) {
+              footerLift = lift;
+              btn.style.bottom = lift > 0 ? 'calc(1.25rem + ' + lift + 'px)' : '';
+            }
+          }
+          checkVisible();
+          updateFooterLift();
+          var ticking = false;
+          function onScroll() {
+            if (ticking) return;
+            ticking = true;
+            window.requestAnimationFrame(function () {
+              ticking = false;
+              checkVisible();
+              updateFooterLift();
+            });
+          }
+          window.addEventListener('scroll', onScroll, { passive: true });
+          window.addEventListener('resize', updateFooterLift);
+          // 页脚进出视口时顺手再算一次，避免只靠滚动时漏算
+          var footer = btn.closest('footer');
+          var observer =
+            footer && 'IntersectionObserver' in window
+              ? new IntersectionObserver(updateFooterLift)
+              : null;
+          if (footer && observer) observer.observe(footer);
+          // 局部导航切页后滚动回到顶部，顺手再判一次显隐，避免按钮卡住
+          document.addEventListener('astro:page-load', checkVisible);
+          document.addEventListener('astro:page-load', updateFooterLift);
+          btn.addEventListener('click', function () {
+            if (launchTimer !== null) window.clearTimeout(launchTimer);
+            var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            // 减弱动效时只做普通回顶，不做窜升动画
+            if (!reduced) {
+              btn.classList.add('rocket-launching');
+              launchTimer = window.setTimeout(function () {
+                btn.classList.remove('rocket-launching');
+              }, 650);
+            }
+            window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+          });
+        }
         bindMobileMenu();
         bindGlobalMenuHandlers();
+        bindThemeToggle();
+        bindCampfireAudio();
+        bindRocket();
       })();
     </script>
   </body>
