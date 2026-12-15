@@ -863,98 +863,49 @@ html.theme-anim *:not(.nav-board):not(.nav-icon):not(.nav-label)::after {
   cursor: zoom-in;
 }
 
-/* 放大浮层：全屏半透明暖色暗底，图片居中，配像素风硬边框和硬阴影；
-   浮层层级高于导航栏和火箭按钮，盖住整个页面 */
-.img-lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  background: rgba(22, 18, 12, 0.94);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  cursor: zoom-out;
-  animation: img-lightbox-in 150ms ease;
-}
-
-/* hidden 属性会被上面 display:flex 的规则盖掉，浮层关了还显示；
-   单独写一条优先级更高的规则，关掉时彻底隐藏 */
-.img-lightbox[hidden] {
-  display: none;
-}
-
-/* 大图外框：把图片和关闭按钮包在一起，按钮按这个框定位，
-   图片多大、框就多大，按钮跟着图片走，不压图片 */
-.img-lightbox-frame {
-  position: relative;
-  display: inline-block;
-  line-height: 0;
-}
-
-.img-lightbox img {
-  max-width: min(92vw, 1100px);
-  max-height: 88vh;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  border: 1.5px solid rgba(242, 240, 235, 0.35);
-  border-radius: 2px;
-  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.5);
-  cursor: zoom-out;
-}
-
-.img-lightbox-hint {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 1rem;
-  text-align: center;
-  font-size: 0.75rem;
-  color: rgba(242, 240, 235, 0.65);
-  pointer-events: none;
-}
-
-/* 关闭按钮：贴在图片右上角外面，右边缘和图片右边缘对齐，
-   悬在图片上方 0.5rem，不压住图片；不再固定在屏幕右上角 */
-.img-lightbox-close {
-  position: absolute;
-  bottom: calc(100% + 0.5rem);
-  right: 0;
-  width: 2.75rem;
-  height: 2.75rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  line-height: 1;
-  color: #f2f0eb;
-  background: rgba(42, 32, 24, 0.8);
-  border: 1.5px solid rgba(242, 240, 235, 0.4);
-  border-radius: 2px;
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
-  cursor: pointer;
-}
-
-.img-lightbox-close:hover {
-  border-color: #e37e4e;
-  color: #e37e4e;
-}
-
-@keyframes img-lightbox-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* 减弱动态效果的用户：浮层直接出现，不做淡入 */
-@media (prefers-reduced-motion: reduce) {
-  .img-lightbox {
-    animation: none;
-  }
-}
+/* 放大浮层（v34 完整版）：全屏半透明暖色暗底，图片居中，配像素风硬边框和硬阴影；
+   浮层层级高于导航栏和火箭按钮，盖住整个页面。
+   功能：前后切图、滚轮/双击/双指缩放、拖动、键盘缩放、下载原图、加载失败占位图、
+   缩略条、滚动锁定、Tab 锁定、提前绑定；尺寸宽最多 1280px、高按剩余空间自动算。 */
+  /* 注意：下面 lb-out 的 150ms、.slow 的 300ms，要和 JS 里 CFG 的 CLOSE_FADE_MS、SLOW_BACK_MS 保持一致，改的时候两边一起改 */
+  .img-lightbox { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1rem; background: rgba(22,18,12,.94); backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px); cursor: zoom-out; animation: lb-in 150ms ease; }
+  .img-lightbox.closing { animation: lb-out 150ms ease forwards; pointer-events: none; }
+  .img-lightbox[hidden] { display: none; }
+  @keyframes lb-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes lb-out { from { opacity: 1; } to { opacity: 0; } }
+  .lb-frame { position: relative; display: inline-block; line-height: 0; max-width: min(92vw, 1280px); }
+  .lb-stage { position: relative; overflow: hidden; border: 1.5px solid rgba(242,240,235,.35); border-radius: 2px; box-shadow: 6px 6px 0 rgba(0,0,0,.5); line-height: 0; }
+  .lb-stage.lb-broken { min-height: 40vh; min-width: min(92vw, 560px); background: rgba(42,32,24,.55); }
+  .img-lightbox img { max-width: min(92vw, 1280px); max-height: calc(100vh - 180px); width: auto; height: auto; object-fit: contain; cursor: zoom-out; transition: transform 120ms ease; transform-origin: 50% 50%; touch-action: none; }
+  .img-lightbox img.zoomed { cursor: grab; }
+  .img-lightbox img.slow { transition: transform 300ms ease; }
+  .img-lightbox img.dragging { cursor: grabbing; transition: none; }
+  .img-lightbox img.pix { image-rendering: pixelated; }
+  .lb-btn { position: absolute; width: 2.75rem; height: 2.75rem; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; color: #f2f0eb; background: rgba(42,32,24,.8); border: 1.5px solid rgba(242,240,235,.4); border-radius: 2px; box-shadow: 3px 3px 0 rgba(0,0,0,.5); cursor: pointer; }
+  .lb-btn:hover { border-color: #e37e4e; color: #e37e4e; }
+  .lb-close { bottom: calc(100% + .5rem); right: 0; }
+  .lb-download { bottom: calc(100% + .5rem); right: 3.25rem; font-size: 1.05rem; text-decoration: none; }
+  .lb-download svg { width: 1.15rem; height: 1.15rem; display: block; }
+  .lb-prev, .lb-next { top: 50%; transform: translateY(-50%); }
+  .lb-prev { right: calc(100% + .75rem); }
+  .lb-next { left: calc(100% + .75rem); }
+  .lb-meta { position: fixed; left: 0; right: 0; bottom: .75rem; text-align: center; font-size: .8rem; color: rgba(242,240,235,.85); pointer-events: none; line-height: 1.7; }
+  .lb-meta .cap { color: rgba(242,240,235,.65); }
+  .lb-thumbs { display: flex; gap: .5rem; justify-content: center; margin-top: .5rem; line-height: 0; }
+  .lb-thumb { width: 2.5rem; height: 2.5rem; padding: 0; border: 2px solid rgba(242,240,235,.4); border-radius: 2px; overflow: hidden; cursor: pointer; background: rgba(22,18,12,.6); color: #f2f0eb; font-size: .7rem; flex: none; display: flex; align-items: center; justify-content: center; }
+  .lb-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lb-thumb.active { border-color: #e37e4e; }
+  .lb-error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; color: rgba(242,240,235,.85); font-size: .9rem; pointer-events: none; line-height: 1.6; }
+  .lb-retry { pointer-events: auto; padding: .45rem 1rem; font-size: .85rem; color: #f2f0eb; background: rgba(42,32,24,.8); border: 1.5px solid rgba(242,240,235,.5); border-radius: 2px; cursor: pointer; }
+  .lb-retry:hover { border-color: #e37e4e; color: #e37e4e; }
+  .lb-error[hidden] { display: none; }
+  .lb-err-holder { width: 96px; height: 96px; }
+  .lb-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .6rem; color: #f2f0eb; font-size: .85rem; pointer-events: none; }
+  .lb-loading[hidden] { display: none; }
+  .lb-loading i { width: 6px; height: 6px; background: #e37e4e; animation: lb-dot 1s infinite; }
+  .lb-loading i:nth-child(2) { animation-delay: .2s; }
+  .lb-loading i:nth-child(3) { animation-delay: .4s; }
+  @keyframes lb-dot { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+  @media (max-width: 700px) { .lb-prev { right: auto; left: .5rem; } .lb-next { left: auto; right: .5rem; } .lb-download { right: 3.25rem; } }
+  @media (prefers-reduced-motion: reduce) { .img-lightbox { animation: none; } .img-lightbox img { transition: none; } .lb-loading i { animation: none; } }
