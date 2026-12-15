@@ -1,6 +1,6 @@
 # 每天自动备份 D1 数据库（点赞、评论、访问量三张表）
 #
-# 怎么工作：每天凌晨 1 点（北京时间，UTC 17:00）自动跑一次，用 Cloudflare
+# 怎么工作：每天 13:14（北京时间，UTC 05:14）自动跑一次，用 Cloudflare
 # 的 wrangler 把 D1 数据库 sakuraihanabi-site-db 整个导出成 SQL 文件，
 # 存为 GitHub Actions 的构建产物（artifact），保留 90 天。也可以在 Actions
 # 页面点“Run workflow”手动跑一次。
@@ -28,8 +28,8 @@ name: 备份 D1 数据库（每天）
 
 on:
   schedule:
-    # 每天 UTC 17:00 跑一次 = 北京时间次日凌晨 1:00
-    - cron: "0 17 * * *"
+    # 每天 UTC 05:14 跑一次 = 北京时间 13:14，避开整点高峰
+    - cron: "14 5 * * *"
   workflow_dispatch: # 允许在 Actions 页面手动点一次
 
 jobs:
