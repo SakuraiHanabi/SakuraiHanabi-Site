@@ -244,58 +244,408 @@ const coverImage = post.data.coverImage
     })();
   </script>
   <script is:inline>
+    // 下载按钮的像素风图标：箭头朝下指着一条托盘线
+    var DL_ICON_SVG = '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="1" width="2" height="6"/><rect x="4" y="7" width="8" height="2"/><rect x="6" y="9" width="4" height="2"/><rect x="2" y="13" width="12" height="2"/></svg>';
     (function () {
-      // 图片点击放大：点文章封面图或正文里的图片，打开全屏浮层看大图；
-      // 再点一下图片或空白处、点右上角叉、按 Esc 都能关掉；
-      // 只针对文章页的封面（.hibit-frame）和正文（.hearth-prose）里的图片，
-      // 首页、列表页的缩略图不在文章页里，不会触发。
-      var lightbox = null;
-      var lightboxImg = null;
-      var lastFocus = null;
-      var openedAt = 0;
+      // 图片点击放大（站上版，逻辑和预览 v34 同一套）：
+      // 点文章封面图（.hibit-frame）或正文里的图片（.hearth-prose），打开全屏浮层看大图；
+      // 再点一下图片或空白处、点右上角叉、按 Esc 都能关掉。
+      // 和预览版的区别：图不是写死的 GALLERY，而是每次打开时从当前文章里收集
+      // （封面 + 正文图，以后文章里加了像素插画也会自动进来）；文件大小不显示，
+      // 因为站上的图是分开的文件、不是内嵌的，尺寸行只显示原图尺寸。
+      // ===== 可调参数：所有时间、距离、倍数都放这里，改一处就全生效 =====
+      var CFG = {
+        OPEN_GUARD_MS: 400,       // 刚打开多久内的点击不算（防双击闪关）
+        CLICK_CLOSE_MS: 280,      // 点图片后等多久再关（区分单击关闭和双击放大）
+        IMG_CLICK_DEDUP_MS: 300,  // 两次点图片多近算一次双击
+        GUARD_AFTER_DRAG_MS: 100, // 拖完、捏合完多久内的点击不算关闭
+        GUARD_AFTER_SWIPE_MS: 400,// 左右滑完多久内的点击不算关闭
+        CLOSE_FADE_MS: 150,       // 关掉淡出时长（和 CSS 的 lb-out 150ms 一致）
+        LOAD_HINT_MS: 150,        // 图多久没下好才显示“加载中…”
+        RESIZE_DEBOUNCE_MS: 150,  // 窗口停下多久再重算位置
+        SLOW_BACK_MS: 300,        // 回到 1 倍那一下的过渡时长（和 CSS 的 .slow 300ms 一致）
+        SLOW_BACK_TIMER_MS: 320,  // 回到 1 倍后多久把原点悄悄回正（比过渡多留 20ms）
+        ZOOM_STEP: 0.25,          // 滚轮、键盘每步放大多少（没到原图之前）
+        ZOOM_MIN: 1,              // 最小倍数
+        ZOOM_MAX: 3,              // 最大放大倍数
+        DRAG_MIN_PX: 5,           // 拖几像素才算真的在拖
+        SWIPE_X_PX: 50,           // 左右滑几像素才算切图
+        SWIPE_DOWN_PX: 80         // 下滑几像素才算关大图
+      };
+      // ===== 状态和缓存的节点：盒子只建一次，固定按钮也只找一次 =====
+      var box = null, img = null, stage = null, meta = null, errBox = null, thumbsBox = null, loadingBox = null, loadTimer = null, cur = 0, openedAt = 0, lastFocus = null;
+      var closeBtn = null, downloadBtn = null, prevBtn = null, nextBtn = null;
+      var countLine = null, capText = null, sizeLine = null, sizeStatic = '';
+      var scale = 1, tx = 0, ty = 0, drag = null, touchX = null, touchY = null;
+      var pinch = null, lastPinchEndAt = 0, clickTimer = null, lastImgClickAt = 0;
+      var touchDrag = null, touchDragMoved = false;
+      var lastSwipeAt = 0, lastDragEndAt = 0, dragMoved = false;
+      var GALLERY = [];
+      var origOverflowHtml = '', origOverflowBody = '';
+      var closeTimer = null;
 
-      function getLightbox() {
-        // 切页时 Astro 会换掉整个 body，之前创建的浮层会被一起移除；
-        // 旧引用还在但已经不在页面里了，这时要重新创建一个
-        if (lightbox && !lightbox.isConnected) {
-          lightbox = null;
-          lightboxImg = null;
+      // 每次打开时重新收集：文章页的图片就是封面（.hibit-frame）和正文（.hearth-prose）里的图；
+      // 用 ClientRouter 切页后页面换了，重新收集才能拿到新文章的图。
+      // 标题和说明用图片的 alt（封面 alt 就是文章标题）；没有 alt 的用“第 N 张”。
+      function collectGallery() {
+        var list = [];
+        var nodes = document.querySelectorAll('.hibit-frame img, .hearth-prose img');
+        for (var i = 0; i < nodes.length; i++) {
+          var el = nodes[i];
+          // 用浏览器实际选中的那张图（WebP 优先），就是站内能拿到的最大尺寸
+          var src = el.currentSrc || el.src;
+          if (!src) continue;
+          var alt = (el.alt || '').trim();
+          list.push({
+            el: el,
+            src: src,
+            title: alt || ('第 ' + (list.length + 1) + ' 张'),
+            caption: alt || '',
+            preloaded: false
+          });
         }
-        if (lightbox) return lightbox;
-        lightbox = document.createElement('div');
-        lightbox.id = 'img-lightbox';
-        lightbox.className = 'img-lightbox';
-        lightbox.setAttribute('role', 'dialog');
-        lightbox.setAttribute('aria-label', '图片放大查看');
-        lightbox.hidden = true;
-        lightbox.innerHTML =
-          '<div class="img-lightbox-frame"><img alt="" />' +
-          '<button type="button" class="img-lightbox-close" aria-label="关闭">✕</button></div>' +
-          '<div class="img-lightbox-hint">点一下任意处关闭 · 按 Esc 关闭</div>';
-        document.body.appendChild(lightbox);
-        lightboxImg = lightbox.querySelector('img');
-        return lightbox;
+        return list;
       }
 
-      function openLightbox(img) {
-        var box = getLightbox();
-        // 用浏览器实际选中的那张图（WebP 优先），就是站内能拿到的最大尺寸
-        lightboxImg.src = img.currentSrc || img.src;
-        lightboxImg.alt = img.alt || '';
+      function getBox() {
+        // 切页时 Astro 会换掉整个 body，之前创建的浮层会被一起移除；
+        // 旧引用还在但已经不在页面里了，全部清掉重建
+        if (box && !box.isConnected) {
+          box = null; img = null; stage = null; meta = null; errBox = null; thumbsBox = null; loadingBox = null;
+          closeBtn = null; downloadBtn = null; prevBtn = null; nextBtn = null;
+          countLine = null; capText = null; sizeLine = null; sizeStatic = '';
+          GALLERY = [];
+        }
+        if (box) return box;
+        box = document.createElement('div');
+        box.className = 'img-lightbox';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-label', '图片放大查看');
+        box.hidden = true;
+        box.innerHTML =
+          '<div class="lb-frame">' +
+            '<div class="lb-stage"><img alt="" /><div class="lb-loading" hidden><i></i><i></i><i></i><span>加载中…</span></div><div class="lb-error" hidden></div></div>' +
+            '<button type="button" class="lb-btn lb-close" aria-label="关闭">✕</button>' +
+            '<a class="lb-btn lb-download" aria-label="下载原图" download>' + DL_ICON_SVG + '</a>' +
+            '<button type="button" class="lb-btn lb-prev" aria-label="上一张">‹</button>' +
+            '<button type="button" class="lb-btn lb-next" aria-label="下一张">›</button>' +
+          '</div>' +
+          '<div class="lb-thumbs"></div>' +
+          // 说明区只建一次：张数、说明、尺寸各占一个位置，以后只改文字，不重建
+          '<div class="lb-meta"><span class="count-line"></span><br /><span class="cap"><span class="cap-text"></span> · <span class="size-line">尺寸加载中…</span></span></div>';
+        document.body.appendChild(box);
+        img = box.querySelector('img');
+        stage = box.querySelector('.lb-stage');
+        meta = box.querySelector('.lb-meta');
+        errBox = box.querySelector('.lb-error');
+        loadingBox = box.querySelector('.lb-loading');
+        thumbsBox = box.querySelector('.lb-thumbs');
+        closeBtn = box.querySelector('.lb-close');
+        downloadBtn = box.querySelector('.lb-download');
+        prevBtn = box.querySelector('.lb-prev');
+        nextBtn = box.querySelector('.lb-next');
+        countLine = meta.querySelector('.count-line');
+        capText = meta.querySelector('.cap-text');
+        sizeLine = meta.querySelector('.size-line');
+        // 缩略条不在这里建：盒子第一次建出来时还没收集到图，缩略条由 openBox 在收集完图后建
+        img.addEventListener('load', function () { clearTimeout(loadTimer); loadingBox.hidden = true; updateSize(); });
+        // 占位图版用的画：一张带裂纹的风景小画，像素味
+        var HOLDER_SVG = '<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="8" width="80" height="80" rx="4" fill="#2a2018" stroke="#e37e4e" stroke-width="2"/><circle cx="34" cy="30" r="10" fill="#e8a34c"/><path d="M14 74 L38 46 L52 62 L66 44 L82 74 Z" fill="#5a6b4f"/><polyline points="20,14 34,30 28,44 44,58 38,74 56,86" fill="none" stroke="#f5efe2" stroke-width="2"/></svg>';
+        function renderError() {
+          // 坏图只留占位图版：上面一张带裂纹的风景小画，下面一句文案
+          errBox.innerHTML = '<div class="lb-err-holder">' + HOLDER_SVG + '</div><span>信号中断，这张图没传回来</span><button type="button" class="lb-retry">重新加载</button>';
+          if (sizeLine) sizeLine.textContent = '信号中断，这张图没传回来';
+        }
+        img.addEventListener('error', function () {
+          // 图没加载出来：加载提示撤掉，画占位图，中间和底下都写清楚，不留空框；舞台撑开成空面板，不缩成细缝
+          clearTimeout(loadTimer); loadingBox.hidden = true;
+          stage.classList.add('lb-broken');
+          renderError();
+          errBox.hidden = false;
+        });
+        errBox.addEventListener('click', function (e) {
+          // 重试按钮是每次按变体重画的，绑在盒子上代理，换内容也不掉
+          if (!e.target.closest('.lb-retry')) return;
+          // 点一下再请求一次这张图；地址本身错了就还会失败，断网一闪断就能重新加载出来
+          e.stopPropagation();
+          errBox.hidden = true;
+          img.src = GALLERY[cur].src;
+        });
+        closeBtn.addEventListener('click', function (e) { e.stopPropagation(); closeBox(); });
+        prevBtn.addEventListener('click', function (e) { e.stopPropagation(); show(cur - 1); });
+        nextBtn.addEventListener('click', function (e) { e.stopPropagation(); show(cur + 1); });
+        downloadBtn.addEventListener('click', function (e) { e.stopPropagation(); });
+        img.addEventListener('dblclick', function (e) {
+          e.stopPropagation();
+          clearTimeout(clickTimer); clickTimer = null;
+          if (scale === 1) {
+            setOriginFromPoint(e.clientX, e.clientY);
+            scale = 2; applyZoom();
+          } else { resetZoom(); }
+        });
+        img.addEventListener('wheel', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          // 朝着鼠标那个点放大，和双击一样
+          setOriginFromPoint(e.clientX, e.clientY);
+          scale = e.deltaY < 0 ? snapZoomIn(scale) : snapZoomOut(scale);
+          if (scale === 1) backToOne();
+          applyZoom();
+        }, { passive: false });
+        box.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+        img.addEventListener('mousedown', function (e) {
+          if (scale <= 1) return;
+          drag = { x: e.clientX - tx, y: e.clientY - ty };
+          img.classList.add('dragging');
+          e.preventDefault();
+        });
+        window.addEventListener('mousemove', function (e) {
+          if (!drag) return;
+          var nx = e.clientX - drag.x, ny = e.clientY - drag.y;
+          if (Math.abs(nx - tx) + Math.abs(ny - ty) > CFG.DRAG_MIN_PX) dragMoved = true;
+          tx = nx; ty = ny; applyZoom();
+        });
+        window.addEventListener('mouseup', function () {
+          if (drag && dragMoved) lastDragEndAt = Date.now();
+          drag = null; dragMoved = false; img.classList.remove('dragging');
+        });
+        var resizeTimer = null;
+        window.addEventListener('resize', function () {
+          // 窗口改大改小：等停下 0.15 秒再重算一次位置，放大着的图弹回框里，不会留白
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            if (box && !box.hidden && scale > 1) applyZoom();
+          }, CFG.RESIZE_DEBOUNCE_MS);
+        });
+        img.addEventListener('touchstart', function (e) {
+          if (e.touches.length === 2) {
+            touchX = null; touchDrag = null; touchDragMoved = false;
+            var a = e.touches[0], b = e.touches[1];
+            pinch = { d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), s0: scale };
+            var mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2;
+            setOriginFromPoint(mx, my);
+          } else if (e.touches.length === 1) {
+            // 放大后单指是拖着看，没放大时单指是左右滑切图
+            if (scale > 1) {
+              touchX = null;
+              touchDrag = { x: e.touches[0].clientX - tx, y: e.touches[0].clientY - ty };
+              img.classList.add('dragging');
+            } else { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }
+          }
+        }, { passive: true });
+        img.addEventListener('touchmove', function (e) {
+          if (pinch && e.touches.length === 2) {
+            e.preventDefault();
+            var a = e.touches[0], b = e.touches[1];
+            var d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+            scale = Math.min(CFG.ZOOM_MAX, Math.max(CFG.ZOOM_MIN, pinch.s0 * d / pinch.d0));
+            if (scale === 1) { tx = 0; ty = 0; }
+            applyZoom();
+            return;
+          }
+          if (touchDrag && e.touches.length === 1) {
+            e.preventDefault();
+            var nx = e.touches[0].clientX - touchDrag.x, ny = e.touches[0].clientY - touchDrag.y;
+            if (Math.abs(nx - tx) + Math.abs(ny - ty) > CFG.DRAG_MIN_PX) touchDragMoved = true;
+            tx = nx; ty = ny; applyZoom();
+          }
+        }, { passive: false });
+        img.addEventListener('touchend', function (e) {
+          if (pinch && e.touches.length < 2) { pinch = null; lastPinchEndAt = Date.now(); }
+          if (touchDrag) {
+            if (touchDragMoved) lastDragEndAt = Date.now();
+            touchDrag = null; touchDragMoved = false; img.classList.remove('dragging');
+          }
+          if (touchX === null) return;
+          var dx = e.changedTouches[0].clientX - touchX;
+          var dy = e.changedTouches[0].clientY - touchY;
+          touchX = null; touchY = null;
+          // 没放大时往下滑超过 80px 就关大图（像相册那样）；放大着的时候下滑是拖图，不会走到这里
+          if (dy > CFG.SWIPE_DOWN_PX && Math.abs(dy) > Math.abs(dx)) { lastSwipeAt = Date.now(); closeBox(); return; }
+          if (Math.abs(dx) > CFG.SWIPE_X_PX) { lastSwipeAt = Date.now(); show(cur + (dx < 0 ? 1 : -1)); }
+        }, { passive: true });
+        return box;
+      }
+
+      // ===== 缩放：原点、档位、倍数、边界 =====
+      // 把屏幕上的一个点换算成图片上的百分比原点：双击、滚轮、双指捏合三处共用
+      function setOriginFromPoint(x, y) {
+        var r = img.getBoundingClientRect();
+        img.style.transformOrigin = ((x - r.left) / r.width * 100).toFixed(1) + '% ' + ((y - r.top) / r.height * 100).toFixed(1) + '%';
+      }
+      function naturalScale() {
+        // 显示尺寸刚好等于原图尺寸时的缩放倍数；图还没加载出来时返回 0
+        return img.naturalWidth > 0 && img.offsetWidth > 0 ? img.naturalWidth / img.offsetWidth : 0;
+      }
+      function snapZoomIn(s) {
+        // 放大：没到原图按步进走，到了原图就跳到原图的整数倍（1 倍、2 倍、3 倍），硬放的方块才均匀
+        var r0 = naturalScale();
+        if (!r0) return Math.min(CFG.ZOOM_MAX, s + CFG.ZOOM_STEP);
+        if (s < r0) return Math.min(r0, s + CFG.ZOOM_STEP);
+        var k = Math.floor(s / r0 + 1e-6) + 1;
+        return Math.min(CFG.ZOOM_MAX, k * r0);
+      }
+      function snapZoomOut(s) {
+        // 缩小：原图以上回到上一个整数倍，原图以下按步进走
+        var r0 = naturalScale();
+        if (!r0) return Math.max(CFG.ZOOM_MIN, s - CFG.ZOOM_STEP);
+        if (s <= r0) return Math.max(CFG.ZOOM_MIN, s - CFG.ZOOM_STEP);
+        var k = Math.ceil(s / r0 - 1e-6) - 1;
+        return Math.max(CFG.ZOOM_MIN, k * r0);
+      }
+      function zoomText() {
+        // 超过原图时，如果正好贴在原图的整数倍上就显示“原图 ×2倍”，不然还是显示百分比
+        var r0 = naturalScale();
+        if (r0 && scale >= r0) {
+          var k = scale / r0;
+          if (Math.abs(k - Math.round(k)) < 0.02) return '原图 ×' + Math.round(k) + '倍';
+        }
+        return Math.round(scale * 100) + '%';
+      }
+      function applyZoom() {
+        // 先把位置夹回边界，再一次写好 transform（以前是先写一次、夹完再写一次）
+        clampPan();
+        img.style.transform = 'scale(' + scale + ') translate(' + tx + 'px,' + ty + 'px)';
+        img.classList.toggle('zoomed', scale > 1);
+        // 显示尺寸超过原图尺寸才硬放大（像素块），没超过还是平滑的
+        img.classList.toggle('pix', scale > 1 && img.naturalWidth > 0 && scale * img.offsetWidth > img.naturalWidth);
+        // 尺寸行只改缩放那半句：尺寸那半句是不变的，存在 sizeStatic 里；报错时不盖掉报错文案
+        if (sizeLine && errBox.hidden) sizeLine.textContent = sizeStatic + zoomSuffix();
+      }
+      // 按最终位置算拖动边界，不读动画中的实时位置：滚轮缩放平时是 120ms 过渡（回到 1 倍那一下是 300ms），
+      // 实时读到的还是旧位置，缩小后就拉不回来、框里留白；按目标值算就没这个问题
+      function clampPan() {
+        // 只算不写：把 tx/ty 夹回边界（1 倍时清零），写 transform 由 applyZoom 一次完成
+        if (scale <= 1) { tx = 0; ty = 0; return; }
+        var W = img.offsetWidth, H = img.offsetHeight;
+        var o = (img.style.transformOrigin || '50% 50%').split(' ');
+        var ox = parseFloat(o[0]) / 100 * W, oy = parseFloat(o[1]) / 100 * H;
+        var k = (scale - 1) / scale;
+        tx = Math.min(Math.max(tx, k * (ox - W)), k * ox);
+        ty = Math.min(Math.max(ty, k * (oy - H)), k * oy);
+      }
+      function backToOne() {
+        // 回到 1 倍：位置清零 + 这一 下用 300ms 慢过渡（其他缩放还是 120ms）；
+        // 原点先留在原地，等过渡跑完再悄悄回正中间
+        tx = 0; ty = 0;
+        img.classList.add('slow');
+        setTimeout(function () {
+          img.classList.remove('slow');
+          if (scale === 1) img.style.transformOrigin = '50% 50%';
+        }, CFG.SLOW_BACK_TIMER_MS);
+      }
+      function resetZoom() { scale = 1; backToOne(); applyZoom(); }
+
+      // ===== 尺寸行：静态半句只算一次，缩放只改半句 =====
+      // 尺寸行不动的那半句（原图尺寸、操作提示）：只在图加载完时算一次，存在 sizeStatic 里；
+      // 站上的图是分开的文件、不是内嵌的，文件大小读不出来，这里只显示尺寸，不显示大小
+      function sizeStaticText() {
+        var w = img.naturalWidth || 0, h = img.naturalHeight || 0;
+        return (w ? w + '×' + h : '尺寸未知') + ' · 点任意处关闭 · Esc 关闭';
+      }
+      function zoomSuffix() {
+        return scale > 1 ? ' · 已放大 ' + zoomText() : '';
+      }
+      function updateSize() {
+        stage.classList.remove('lb-broken');
+        sizeStatic = sizeStaticText();
+        applyZoom(); // 图刚加载完、原图尺寸知道了，再算一次要不要硬放大；同时把尺寸行写好
+      }
+
+      function syncThumbs() {
+        var ts = thumbsBox.querySelectorAll('.lb-thumb');
+        for (var k = 0; k < ts.length; k++) ts[k].classList.toggle('active', k === cur);
+      }
+
+      // ===== 切图和预加载 =====
+      function show(i) {
+        cur = (i + GALLERY.length) % GALLERY.length;
+        resetZoom();
+        stage.classList.remove('lb-broken');
+        errBox.hidden = true;
+        img.src = GALLERY[cur].src;
+        // 图还没下好时，150ms 后显示“加载中…”；已缓存的图马上就好，指示就不会闪一下
+        clearTimeout(loadTimer);
+        loadingBox.hidden = true;
+        if (!img.complete) loadTimer = setTimeout(function () { loadingBox.hidden = false; }, CFG.LOAD_HINT_MS);
+        img.alt = GALLERY[cur].caption;
+        // 下载名用图片的说明（封面就是文章标题）+ 原图后缀，文件名里的非法字符去掉
+        var ext = (GALLERY[cur].src.split('?')[0].split('.').pop() || 'webp').toLowerCase();
+        if (ext.length > 5) ext = 'webp';
+        downloadBtn.href = GALLERY[cur].src;
+        downloadBtn.setAttribute('download', (GALLERY[cur].title || 'image').replace(/[\\/:*?"<>|]/g, '') + '.' + ext);
+        // 说明区只建一次（getBox 里），这里只改文字，不重建
+        countLine.textContent = '第 ' + (cur + 1) + ' 张 / 共 ' + GALLERY.length + ' 张 · ' + GALLERY[cur].title;
+        capText.textContent = GALLERY[cur].caption;
+        updateSize();
+        syncThumbs();
+      }
+
+      function preloadAll() {
+        // 打开大图时把所有图都偷偷下好，翻哪张都立刻出；每张只下一次
+        GALLERY.forEach(function (g) {
+          if (g.preloaded) return;
+          g.preloaded = true;
+          var im = new Image();
+          im.src = g.src;
+        });
+      }
+
+      // ===== 打开和关闭 =====
+      function openBox(i) {
+        getBox();
+        // 刚关掉又马上打开：把那次关闭的定时器清掉，不然它一到时间就把刚打开的盒子藏起来
+        clearTimeout(closeTimer); closeTimer = null;
+        // 打开时重新收集当前文章的图（切页后文章换了，图也换了）
+        GALLERY = collectGallery();
+        if (!GALLERY.length) return;
+        // 传进来的是图片元素（点图打开、提前绑定记下来的图）：在刚收集的图里找它是第几张
+        if (i && typeof i === 'object') {
+          var idx = -1;
+          for (var k = 0; k < GALLERY.length; k++) if (GALLERY[k].el === i) { idx = k; break; }
+          i = idx >= 0 ? idx : 0;
+        }
+        // 缩略条是按打开时那篇文章的图建的：切页后盒子重建，缩略条也跟着重建；
+        // 同一篇文章里再次打开，缩略条已经建好了，不用重建
+        if (!thumbsBox.hasChildNodes()) {
+          GALLERY.forEach(function (g, j) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'lb-thumb';
+            b.setAttribute('aria-label', '第 ' + (j + 1) + ' 张：' + g.title);
+            var t = document.createElement('img');
+            t.src = g.src; t.alt = '';
+            b.appendChild(t);
+            b.addEventListener('click', function (e) { e.stopPropagation(); show(j); });
+            thumbsBox.appendChild(b);
+          });
+        }
+        show(i);
+        preloadAll();
         lastFocus = document.activeElement;
         box.hidden = false;
+        box.classList.remove('closing');
         openedAt = Date.now();
+        // 锁之前先把原来的值记下来（这页一加载就是 auto）：关掉时要原样写回去，写成空会把 auto 弄丢、页面滚不动
+        if (document.documentElement.style.overflow !== 'hidden') origOverflowHtml = document.documentElement.style.overflow;
+        if (document.body.style.overflow !== 'hidden') origOverflowBody = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
-        var closeBtn = box.querySelector('.img-lightbox-close');
-        // 聚焦时不要滚动页面：样式还没就绪时聚焦会把页面拉到底部
+        document.documentElement.style.overflow = 'hidden';
         if (closeBtn) closeBtn.focus({ preventScroll: true });
       }
 
-      function closeLightbox() {
-        if (!lightbox || lightbox.hidden) return;
-        lightbox.hidden = true;
-        document.body.style.overflow = '';
-        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      function closeBox() {
+        if (!box || box.hidden) return;
+        box.classList.add('closing');
+        // 关掉的瞬间就把页面放开，别等 150ms 淡出跑完：淡出时盒子还盖着全屏，滚轮会被它拦住
+        document.body.style.overflow = origOverflowBody;
+        document.documentElement.style.overflow = origOverflowHtml;
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(function () {
+          closeTimer = null;
+          box.hidden = true;
+          box.classList.remove('closing');
+          if (lastFocus && lastFocus.focus) lastFocus.focus();
+        }, CFG.CLOSE_FADE_MS);
       }
 
       // 全局只注册一次：用事件委托监听点击，切页后新文章的图片照样能点开，
@@ -303,27 +653,60 @@ const coverImage = post.data.coverImage
       if (!document.documentElement.dataset.lightboxBound) {
         document.documentElement.dataset.lightboxBound = 'true';
         document.addEventListener('click', function (e) {
-          // 浮层已经开着时，点浮层里任何地方（图片、空白处、叉）都关掉；
-          // 但刚打开 400 毫秒内的点击不算（双击的第二下），否则双击会闪开闪关
-          if (lightbox && !lightbox.hidden) {
-            if (Date.now() - openedAt < 400) return;
-            closeLightbox();
+          if (box && !box.hidden) {
+            if (Date.now() - openedAt < CFG.OPEN_GUARD_MS) return;
+            // 刚拖完放大图、刚左右滑完、刚双指缩放完：随后那次点击不算关闭，不然一拖就关了
+            if (Date.now() - lastSwipeAt < CFG.GUARD_AFTER_SWIPE_MS || Date.now() - lastDragEndAt < CFG.GUARD_AFTER_DRAG_MS || Date.now() - lastPinchEndAt < CFG.GUARD_AFTER_DRAG_MS) return;
+            if (e.target.closest('.lb-btn, .lb-thumb, .lb-retry')) return;
+            // 点在图片上：等 280 毫秒再关，为了区分单击关闭和双击放大；
+            // 点在空白处还是立刻关
+            if (e.target === img) {
+              var now = Date.now();
+              if (now - lastImgClickAt < CFG.IMG_CLICK_DEDUP_MS) { clearTimeout(clickTimer); clickTimer = null; lastImgClickAt = 0; return; }
+              lastImgClickAt = now;
+              clearTimeout(clickTimer);
+              clickTimer = setTimeout(function () { clickTimer = null; closeBox(); }, CFG.CLICK_CLOSE_MS);
+              return;
+            }
+            closeBox();
             return;
           }
-          var target = e.target;
-          if (!target || !target.closest) return;
-          var img = target.closest('img');
-          if (!img) return;
-          // 只认封面图和正文图，其他地方的图片（比如头像）不放大
-          if (!img.closest('.hibit-frame') && !img.closest('.hearth-prose')) return;
+          var t = e.target;
+          if (!t || !t.closest) return;
+          var im = t.closest('.hibit-frame img, .hearth-prose img');
+          if (!im) return;
           e.preventDefault();
-          openLightbox(img);
+          openBox(im);
         });
         document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape') closeLightbox();
+          if (!box || box.hidden) return;
+          if (e.key === 'Escape') closeBox();
+          else if (e.key === 'ArrowLeft') show(cur - 1);
+          else if (e.key === 'ArrowRight') show(cur + 1);
+          else if (e.key === 'Home') { e.preventDefault(); show(0); }
+          else if (e.key === 'End') { e.preventDefault(); show(GALLERY.length - 1); }
+          else if (e.key === '+' || e.key === '=') { scale = snapZoomIn(scale); applyZoom(); }
+          else if (e.key === '-') { scale = snapZoomOut(scale); if (scale === 1) backToOne(); applyZoom(); }
+          else if (e.key === '0') { resetZoom(); }
+          else if (e.key === 'Tab') {
+            // Tab 锁在大图里：焦点只在几个按钮之间转，不会跑到大图后面的页面上
+            var list = Array.prototype.filter.call(box.querySelectorAll('button, a[href]'), function (el) { return el.offsetParent !== null; });
+            if (!list.length) return;
+            var first = list[0], last = list[list.length - 1];
+            if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+            else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          }
         });
         // 浮层开着时切页，先关掉，别让它盖住新页面
-        document.addEventListener('astro:page-load', closeLightbox);
+        document.addEventListener('astro:page-load', closeBox);
+        // 提前绑定记下来的图（整页读完之前点的）：主脚本就绪后打开它；只在第一次绑定时处理，
+        // 之后 __lbReady 已经是 true，head 里那段不会再记
+        window.__lbReady = true;
+        if (window.__lbPending) {
+          var p = window.__lbPending; window.__lbPending = null;
+          openBox(p);
+        }
       }
     })();
   </script>
