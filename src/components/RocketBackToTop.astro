@@ -1,0 +1,20 @@
+---
+import { PixelRocketIcon } from './HiBitSprites';
+---
+
+<!-- 火箭回到顶部：固定在页面右下角，往下滚超过一屏才淡入出现，点一下平滑滚回顶部。
+     显隐（rocket-top-show）、窜升动画（rocket-launching）、手机端顶起页脚的高度，
+     都由 BaseLayout 的脚本改 class 和 style；样式见 global.css 的 .rocket-top-btn。
+     纯静态输出，不用 React，不产生 JS。 -->
+<button
+  id="rocket-top-btn"
+  type="button"
+  aria-label="回到顶部"
+  title="回到顶部"
+  tabindex="-1"
+  class="rocket-top-btn"
+>
+  <span class="rocket-spark rocket-spark-left" aria-hidden="true"></span>
+  <span class="rocket-spark rocket-spark-right" aria-hidden="true"></span>
+  <PixelRocketIcon className="rocket-icon w-5 h-5 shrink-0" />
+</button>

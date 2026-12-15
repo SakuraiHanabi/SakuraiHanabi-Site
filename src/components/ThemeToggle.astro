@@ -1,0 +1,18 @@
+---
+import { PixelMoonIcon, PixelSunIcon } from './HiBitSprites';
+---
+
+<!-- 主题切换按钮：默认夜间，和 BaseLayout 首屏一致。
+     太阳和月亮两个图标都先画出来，脚本按当前主题藏一个；
+     图标和文字也由脚本同步（切页后按保存的偏好重纠时也会同步）。
+     纯静态输出，不用 React，不产生 JS。 -->
+<button
+  id="theme-toggle"
+  type="button"
+  aria-label="切换到浅色模式"
+  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[2px] border border-[#2A2018]/15 dark:border-white/15 text-[#5C4E3E] dark:text-[#A3A8B3] hover:text-[#2A2018] dark:hover:text-[#F2F0EB] transition-colors text-xs whitespace-nowrap shrink-0 cursor-pointer"
+>
+  <PixelSunIcon className="w-3.5 h-3.5 shrink-0 theme-icon-sun" />
+  <PixelMoonIcon className="w-3.5 h-3.5 shrink-0 theme-icon-moon hidden" />
+  <span class="theme-label">浅色模式</span>
+</button>

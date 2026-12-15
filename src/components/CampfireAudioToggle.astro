@@ -1,0 +1,18 @@
+---
+import { PixelCampfireIcon } from './HiBitSprites';
+---
+
+<!-- 篝火音乐按钮：播放上传的 MP3（public/audio/campfire.mp3），循环播放。
+     按钮本身只是静态的，状态（播放中 / 加载中 / 不可用）和播放逻辑由 BaseLayout 的脚本管；
+     图标平时半透明 + 灰度，播放时脚本把这两个 class 去掉、恢复彩色。
+     纯静态输出，不用 React，不产生 JS。 -->
+<button
+  id="campfire-audio-toggle"
+  type="button"
+  aria-pressed="false"
+  aria-label="开启篝火弦音"
+  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[2px] border transition-colors text-xs whitespace-nowrap shrink-0 cursor-pointer border-[#2A2018]/15 dark:border-white/15 text-[#5C4E3E] dark:text-[#A3A8B3] hover:text-[#2A2018] dark:hover:text-[#F2F0EB]"
+>
+  <PixelCampfireIcon className="w-3.5 h-3.5 shrink-0 campfire-icon opacity-75 grayscale" />
+  <span class="campfire-label">篝火弦音</span>
+</button>
