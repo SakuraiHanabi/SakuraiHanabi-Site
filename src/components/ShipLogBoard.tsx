@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { navigate } from 'astro:transitions/client';
 import { ArrowUpRight, LayoutGrid, Search, Share2, X } from 'lucide-react';
 import { PixelBranchIcon } from './HiBitSprites';
 import GraphCanvas from './GraphCanvas';
@@ -17,6 +18,18 @@ type ViewMode = 'rumor' | 'graph';
 
 const MODE_STORAGE_KEY = 'hearth-shiplog-mode';
 
+// 双击传闻卡片直接打开文章：优先用 ClientRouter 平滑切页，失败时退回整页跳转
+function openArticle(slug: string) {
+  const url = `/blog/${slug}/`;
+  try {
+    navigate(url).catch(() => {
+      window.location.href = url;
+    });
+  } catch {
+    window.location.href = url;
+  }
+}
+
 const CATEGORY_COLORS: Record<string, string> = {
   '星际拓荒': '#B44A1F',
   '空间设计': '#7C5FA6',
@@ -26,8 +39,8 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 export default function ShipLogBoard({ posts }: ShipLogBoardProps) {
   const { nodes, edges } = useMemo(() => buildShipLogGraph(posts), [posts]);
-    // 默认不选中任何节点：未点击时图谱只展示行星轨道，不画关联连线
-    const [selectedSlug, setSelectedSlug] = useState<string>('');
+  // 默认不选中任何节点：未点击时图谱只展示行星轨道，不画关联连线
+  const [selectedSlug, setSelectedSlug] = useState<string>('');
   const [catFilter, setCatFilter] = useState<string>('全部');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<ViewMode>('graph');
@@ -324,6 +337,8 @@ export default function ShipLogBoard({ posts }: ShipLogBoardProps) {
                     key={node.slug}
                     type="button"
                     onClick={() => setSelectedSlug(node.slug)}
+                    onDoubleClick={() => openArticle(node.slug)}
+                    title="双击打开文章"
                     style={{
                       left: `${node.x}%`,
                       top: `${node.y}%`,
